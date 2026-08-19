@@ -34,7 +34,7 @@ export default function App() {
   const [errorMessage, setErrorMessage] = useState(null);
 
   const abortControllerRef = useRef(null);
-  const chatContainerRef = useRef(null);
+
 
   // Save selected language to storage
   useEffect(() => {
@@ -83,51 +83,37 @@ export default function App() {
   };
 
   /**
-   * Always-on-Top OS Picture-in-Picture Floating Window
-   * Stays pinned on top of LeetCode, Teams, Zoom, or VS Code!
+   * Open Always-on-Top Floating Window using Document Picture-in-Picture API
+   * This creates an OS-level always-on-top window that NEVER goes behind other tabs!
    */
   const handleTogglePiP = async () => {
     if ('documentPictureInPicture' in window) {
       try {
         const pipWindow = await window.documentPictureInPicture.requestWindow({
-          width: 440,
-          height: 740,
+          width: 480,
+          height: 780,
         });
 
-        // Clone all styling and Tailwind to PiP window
-        document.querySelectorAll('style, link[rel="stylesheet"]').forEach((stylesheet) => {
-          pipWindow.document.head.appendChild(stylesheet.cloneNode(true));
-        });
+        pipWindow.document.documentElement.style.cssText = 'margin:0;padding:0;width:100vw;height:100vh;overflow:hidden;background:#080c14;';
+        pipWindow.document.body.style.cssText = 'margin:0;padding:0;width:100vw;height:100vh;overflow:hidden;background:#080c14;display:flex;flex-direction:column;';
 
-        pipWindow.document.body.className = 'bg-[#080c14] text-slate-100 font-sans overflow-hidden';
+        const iframe = pipWindow.document.createElement('iframe');
+        iframe.src = '/popup.html';
+        iframe.style.cssText = 'width:100vw;height:100vh;flex:1;border:none;display:block;margin:0;padding:0;';
+        pipWindow.document.body.appendChild(iframe);
 
-        const chatEl = chatContainerRef.current;
-        if (chatEl) {
-          pipWindow.document.body.appendChild(chatEl);
-
-          pipWindow.addEventListener('pagehide', () => {
-            const root = document.getElementById('dsa-chat-slot');
-            if (root && chatEl) {
-              root.appendChild(chatEl);
-            }
-          });
-        }
+        return;
       } catch (err) {
-        console.warn('Document PiP failed, falling back to popup:', err);
-        openPopupFallback();
+        console.warn('Document PiP failed, using regular popup:', err);
       }
-    } else {
-      openPopupFallback();
     }
-  };
 
-  const openPopupFallback = () => {
-    const width = 460;
-    const height = 760;
+    const width = 480;
+    const height = 780;
     const left = window.screen.width - width - 20;
     const top = 60;
     window.open(
-      window.location.href,
+      '/popup.html',
       'DSA_Mentor_Floating_Copilot',
       `width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=yes,status=no`
     );
@@ -354,11 +340,8 @@ export default function App() {
         isStreaming={isStreaming}
       />
 
-      {/* Main Chat Slot */}
-      <div id="dsa-chat-slot" className="flex-1 flex flex-col h-screen min-w-0 bg-[#080c14] relative">
-        
-        {/* Main Chat Container (Can pop out into Always-on-Top PiP) */}
-        <div ref={chatContainerRef} id="dsa-main-chat-workspace" className="flex-1 flex flex-col h-full min-w-0 bg-[#080c14] relative">
+      {/* Main Chat Area */}
+      <div className="flex-1 flex flex-col h-screen min-w-0 bg-[#080c14] relative">
           
           {/* Top Navbar */}
           <TopNavbar
@@ -398,8 +381,6 @@ export default function App() {
             selectedLanguage={selectedLanguage}
             hasMessages={messages.length > 0}
           />
-
-        </div>
 
       </div>
 
