@@ -458,33 +458,65 @@
       chatInput.value = '';
       appendMsg('user', text);
       const el = appendMsg('assistant', '<span style="color:#818cf8;">Thinking...</span>');
-      isAnalyzing = true; sendBtn.disabled = true;
+      isAnalyzing = true; 
+      sendBtn.disabled = true;
       let fullText = '';
+      let currentEvent = 'message';
+
       try {
         const resp = await fetch(API + '/chat-followup-stream', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ sessionId, message: text, targetLanguage: langSelect.value })
         });
+
+        if (!resp.ok) {
+          throw new Error('Server returned ' + resp.status);
+        }
+
         const reader = resp.body.getReader();
         const decoder = new TextDecoder();
         let buffer = '';
+
         while (true) {
           const { value, done } = await reader.read();
           if (done) break;
           buffer += decoder.decode(value, { stream: true });
           const lines = buffer.split('\n');
           buffer = lines.pop() || '';
+
           for (const line of lines) {
             const t = line.trim();
-            if (t.startsWith('data: ')) {
-              try { const obj = JSON.parse(t.slice(6)); if (obj.chunk) { fullText += obj.chunk; renderMd(el, fullText); } }
-              catch(e) { fullText += t.slice(6); renderMd(el, fullText); }
+            if (!t) continue;
+            if (t.startsWith('event: ')) {
+              currentEvent = t.slice(7).trim();
+            } else if (t.startsWith('data: ')) {
+              const raw = t.slice(6).trim();
+              try {
+                const obj = JSON.parse(raw);
+                if (currentEvent === 'init' && obj.sessionId) {
+                  sessionId = obj.sessionId;
+                } else if (currentEvent === 'error' && obj.error) {
+                  throw new Error(obj.error);
+                } else if (obj.chunk) {
+                  fullText += obj.chunk;
+                  renderMd(el, fullText);
+                }
+              } catch (e) {
+                if (raw && !raw.startsWith('{')) {
+                  fullText += raw;
+                  renderMd(el, fullText);
+                }
+              }
             }
           }
         }
-      } catch (e) { el.innerHTML = '<span style="color:#ef4444;">⚠️ ' + e.message + '</span>'; }
-      isAnalyzing = false; sendBtn.disabled = false;
+      } catch (e) {
+        el.innerHTML = '<span style="color:#ef4444;">⚠️ ' + e.message + '</span>';
+      } finally {
+        isAnalyzing = false;
+        sendBtn.disabled = false;
+      }
     }
 
     function appendMsg(role, html) {
