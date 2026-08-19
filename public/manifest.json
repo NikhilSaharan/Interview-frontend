@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "DSA Mentor AI - Live Interview Copilot",
+  "version": "1.0.0",
+  "description": "Instant on-page floating AI mentor for LeetCode, Teams, and any coding tab",
+  "permissions": [
+    "activeTab",
+    "storage",
+    "sidePanel",
+    "tabs"
+  ],
+  "host_permissions": [
+    "http://localhost:5059/*",
+    "<all_urls>"
+  ],
+  "action": {
+    "default_title": "Open DSA Mentor"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content_script.js"],
+      "css": ["content_style.css"],
+      "run_at": "document_end"
+    }
+  ],
+  "side_panel": {
+    "default_path": "index.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}
