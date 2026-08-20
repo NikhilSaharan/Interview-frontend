@@ -224,7 +224,31 @@
       font-size: 12px;
       outline: none;
     }
-    .chat-input:focus { border-color: #6366f1; }
+    .mic-btn {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #94a3b8;
+      padding: 7px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+    .mic-btn:hover { background: #334155; color: white; }
+    .mic-btn.recording {
+      background: #e11d48 !important;
+      color: white !important;
+      border-color: #fda4af !important;
+      animation: micPulse 1.2s infinite;
+      box-shadow: 0 0 12px rgba(225,29,72,0.6);
+    }
+    @keyframes micPulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.06); opacity: 0.85; }
+    }
     .send-btn {
       background: #4f46e5;
       color: white;
@@ -288,6 +312,7 @@
     </div>
 
     <div class="chat-footer">
+      <button id="micBtn" class="mic-btn" title="Voice Input with Noise Filter (Ctrl+M)">🎙️</button>
       <input id="chatInput" class="chat-input" type="text" placeholder="Ask follow-up (dry-run, optimize)..." />
       <button id="sendBtn" class="send-btn">Send</button>
     </div>
@@ -297,16 +322,118 @@
     const API = 'http://localhost:5059/api/dsa';
     let sessionId = null;
     let isAnalyzing = false;
+    let isListening = false;
+    let recognition = null;
+    let audioStream = null;
+    let finalTranscript = '';
     let myStream = null;
 
     const snapBtn = document.getElementById('snapBtn');
     const chatBody = document.getElementById('chatBody');
     const chatInput = document.getElementById('chatInput');
     const sendBtn = document.getElementById('sendBtn');
+    const micBtn = document.getElementById('micBtn');
     const langSelect = document.getElementById('langSelect');
     const statusDot = document.getElementById('statusDot');
     const statusText = document.getElementById('statusText');
     const errorBar = document.getElementById('errorBar');
+
+    // Setup Speech Recognition with Fresh Instance Pattern
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition && micBtn) {
+      micBtn.style.display = 'none';
+    }
+
+    function toggleMic() {
+      if (isAnalyzing) return;
+      if (isListening) {
+        stopMic();
+      } else {
+        startMic();
+      }
+    }
+
+    function startMic() {
+      if (!SpeechRecognition || isAnalyzing) return;
+      stopMic();
+
+      try {
+        recognition = new SpeechRecognition();
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.lang = 'en-IN';
+        recognition.maxAlternatives = 1;
+
+        finalTranscript = chatInput.value ? chatInput.value + ' ' : '';
+        isListening = true;
+
+        recognition.onstart = () => {
+          isListening = true;
+          micBtn.classList.add('recording');
+          micBtn.textContent = '⏹️';
+          chatInput.placeholder = '🎙️ Listening... speak naturally';
+        };
+
+        recognition.onresult = (event) => {
+          let interim = '';
+          let newlyFinal = '';
+          for (let i = event.resultIndex; i < event.results.length; ++i) {
+            if (event.results[i].isFinal) {
+              newlyFinal += event.results[i][0].transcript + ' ';
+            } else {
+              interim += event.results[i][0].transcript;
+            }
+          }
+          if (newlyFinal) finalTranscript += newlyFinal;
+          chatInput.value = (finalTranscript + interim).trim();
+        };
+
+        recognition.onerror = (e) => {
+          console.warn('Speech error:', e.error);
+          if (e.error === 'not-allowed') stopMic();
+        };
+
+        recognition.onend = () => {
+          if (isListening) {
+            try { startMic(); } catch(e) { stopMic(); }
+          } else {
+            stopMic();
+          }
+        };
+
+        recognition.start();
+      } catch (err) {
+        console.warn('Speech start error:', err);
+        stopMic();
+      }
+    }
+
+    function stopMic() {
+      isListening = false;
+      if (recognition) {
+        try {
+          recognition.onend = null;
+          recognition.onerror = null;
+          recognition.onresult = null;
+          recognition.abort();
+        } catch(e) {}
+        recognition = null;
+      }
+      if (micBtn) {
+        micBtn.classList.remove('recording');
+        micBtn.textContent = '🎙️';
+      }
+      chatInput.placeholder = 'Ask follow-up (dry-run, optimize)...';
+    }
+
+    if (micBtn) micBtn.addEventListener('click', toggleMic);
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey && (e.key === 'm' || e.key === 'M')) || (e.altKey && (e.key === 'm' || e.key === 'M'))) {
+        e.preventDefault();
+        toggleMic();
+      }
+    });
 
     if (typeof marked !== 'undefined') {
       marked.setOptions({
