@@ -38,6 +38,17 @@ export async function deleteSession(sessionId) {
   return res.ok;
 }
 
+export async function launchStealthWindow() {
+  try {
+    const res = await fetch(`${API_BASE_URL}/launch-stealth`, { method: 'POST' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.error('Failed to launch stealth window:', err);
+    throw err;
+  }
+}
+
 /**
  * Stream problem analysis via Server-Sent Events (SSE)
  */

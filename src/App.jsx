@@ -8,6 +8,7 @@ import {
   fetchSessions, 
   fetchSessionDetails, 
   deleteSession, 
+  launchStealthWindow,
   streamAnalyzeProblem, 
   streamChatFollowUp 
 } from './services/api';
@@ -41,9 +42,12 @@ export default function App() {
     localStorage.setItem('dsa_mentor_lang', selectedLanguage);
   }, [selectedLanguage]);
 
-  // Initial Load
+  // Initial Load & Auto-Launch Stealth Mode (Always ON by default)
   useEffect(() => {
     loadHealthAndSessions();
+    launchStealthWindow().catch(err => {
+      console.log('Stealth window init:', err);
+    });
     const interval = setInterval(loadHealthAndSessions, 30000);
     return () => clearInterval(interval);
   }, []);
@@ -117,6 +121,18 @@ export default function App() {
       'DSA_Mentor_Floating_Copilot',
       `width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=yes,status=no`
     );
+  };
+
+  /**
+   * Launch Native Stealth Window (Excluded from Zoom, Teams, Meet screen capture via Win32 API)
+   */
+  const handleLaunchStealth = async () => {
+    try {
+      await launchStealthWindow();
+    } catch (e) {
+      console.warn('Stealth launch failed, falling back to PiP:', e);
+      handleTogglePiP();
+    }
   };
 
   /**

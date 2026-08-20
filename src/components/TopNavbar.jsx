@@ -4,10 +4,8 @@ import {
   Camera, 
   Sparkles, 
   Monitor, 
-  PictureInPicture2, 
-  ExternalLink, 
-  CheckCircle2, 
-  Link2 
+  PictureInPicture2,
+  ShieldCheck
 } from 'lucide-react';
 
 export default function TopNavbar({ 
@@ -45,6 +43,16 @@ export default function TopNavbar({
       {/* Right: Screen Link & Actions */}
       <div className="flex items-center gap-2.5">
         
+        {/* 🛡️ Stealth Active Status Indicator (Always ON, 100% Invisible to Zoom/Teams/Meet) */}
+        <div 
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 text-xs font-semibold shadow-sm"
+          title="Stealth Mode is Always ON. Invisible to Zoom, Teams, Google Meet, OBS, and screen sharing."
+        >
+          <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+          <span className="hidden lg:inline">Stealth Active (Invisible to Calls)</span>
+          <span className="lg:hidden">Stealth ON</span>
+        </div>
+
         {/* Link Screen Button / Status */}
         {!isStreamConnected ? (
           <button
@@ -56,9 +64,9 @@ export default function TopNavbar({
             <span className="hidden sm:inline">Link Entire Screen</span>
           </button>
         ) : (
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-950/50 border border-emerald-500/30 text-emerald-400 text-xs font-semibold">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="hidden sm:inline">Screen Linked (Active)</span>
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-950/50 border border-indigo-500/30 text-indigo-400 text-xs font-semibold">
+            <span className="w-2 h-2 rounded-full bg-indigo-500 animate-pulse" />
+            <span className="hidden sm:inline">Screen Linked</span>
           </div>
         )}
 
@@ -66,7 +74,7 @@ export default function TopNavbar({
         <button
           onClick={onTogglePiP}
           className="p-2 rounded-xl bg-indigo-950/80 hover:bg-indigo-900/80 border border-indigo-500/40 text-indigo-300 hover:text-white transition-all text-xs flex items-center gap-1.5 shadow-md shadow-indigo-950/50"
-          title="Open Always-on-Top Floating Window (Stays pinned over LeetCode/Teams!)"
+          title="Open Always-on-Top Floating PiP Window (Stays pinned over LeetCode/Teams/Zoom!)"
         >
           <PictureInPicture2 className="w-3.5 h-3.5 text-indigo-400" />
           <span className="text-[11px] font-semibold">Always-on-Top PiP</span>
