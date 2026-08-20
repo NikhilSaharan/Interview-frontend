@@ -1,5 +1,5 @@
-// API Service for communicating with .NET Backend
-const API_BASE_URL = '/api/dsa';
+// API Service for communicating with live Render Backend
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://interview-backend-lr88.onrender.com/api/dsa';
 
 export async function fetchHealthStatus() {
   try {
