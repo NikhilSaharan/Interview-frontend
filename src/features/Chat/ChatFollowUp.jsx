@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeHighlight from 'rehype-highlight';
@@ -29,11 +29,6 @@ export default function ChatFollowUp({
   isStreaming 
 }) {
   const [inputMessage, setInputMessage] = useState('');
-  const messagesEndRef = useRef(null);
-
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [followUpHistory]);
 
   const handleSubmit = (e) => {
     e?.preventDefault();
@@ -95,7 +90,7 @@ export default function ChatFollowUp({
                 <span className={`text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${
                   msg.role === 'user' ? 'bg-indigo-600/30 text-indigo-300' : 'bg-slate-800 text-slate-400'
                 }`}>
-                  {msg.role === 'user' ? 'Candidate' : 'Nijex AI'}
+                  {msg.role === 'user' ? 'Candidate' : 'NJ'}
                 </span>
                 <span className="text-[11px] text-slate-500 font-mono">
                   {new Date(msg.timestamp || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -112,7 +107,7 @@ export default function ChatFollowUp({
               </div>
             </div>
           ))}
-          <div ref={messagesEndRef} />
+
         </div>
       )}
 
