@@ -30,9 +30,14 @@ export default function TopNavbar({
           <Menu className="w-5 h-5" />
         </button>
 
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-bold text-white tracking-tight">
-            Nijex AI
+        <div className="flex items-center gap-2.5">
+          <img 
+            src="/logo.png" 
+            alt="NJ" 
+            className="h-8 w-auto object-contain drop-shadow-[0_2px_8px_rgba(6,182,212,0.4)]"
+          />
+          <span className="text-base font-extrabold bg-gradient-to-r from-cyan-400 to-emerald-400 bg-clip-text text-transparent tracking-tight">
+            NJ
           </span>
           <span className="badge badge-blue text-[10px]">
             {selectedLanguage}
@@ -42,16 +47,6 @@ export default function TopNavbar({
 
       {/* Right: Screen Link & Actions */}
       <div className="flex items-center gap-2.5">
-        
-        {/* 🛡️ Stealth Active Status Indicator (Always ON, 100% Invisible to Zoom/Teams/Meet) */}
-        <div 
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 text-xs font-semibold shadow-sm"
-          title="Stealth Mode is Always ON. Invisible to Zoom, Teams, Google Meet, OBS, and screen sharing."
-        >
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-          <span className="hidden lg:inline">Stealth Active (Invisible to Calls)</span>
-          <span className="lg:hidden">Stealth ON</span>
-        </div>
 
         {/* Link Screen Button / Status */}
         {!isStreamConnected ? (

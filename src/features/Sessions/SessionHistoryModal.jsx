@@ -10,7 +10,7 @@ import {
   Sparkles,
   ChevronRight
 } from 'lucide-react';
-import { fetchSessions, deleteSession, fetchSessionDetails } from '../services/api';
+import { getSessions as fetchSessions, deleteSession, getSession as fetchSessionDetails } from '../../services/api';
 
 export default function SessionHistoryModal({ 
   isOpen, 

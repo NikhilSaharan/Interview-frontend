@@ -290,7 +290,6 @@ export default function ChatInput({
 
         <div className="flex items-center justify-between text-[11px] text-slate-500 px-1 font-mono">
           <div className="flex items-center gap-2">
-            <span>Vision Model: <strong>Gemini 3.1 Flash Lite</strong></span>
             {isListening && (
               <span className="flex items-center gap-1 text-rose-400 font-semibold animate-pulse">
                 <Radio className="w-3 h-3 text-rose-400" />

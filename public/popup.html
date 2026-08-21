@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Nijex AI — Translucent Stealth Copilot</title>
+  <link rel="icon" type="image/png" href="/logo.png">
   <!-- Marked.js for rock-solid Markdown parsing -->
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <!-- Highlight.js for code syntax highlighting -->
@@ -338,7 +339,10 @@
 <body>
   <div id="app-container">
     <div class="header">
-      <div class="brand"><span>⚡</span> Nijex AI</div>
+      <div class="brand">
+        <img src="/logo.png" alt="NJ" style="height:22px;width:auto;vertical-align:middle;margin-right:6px;filter:drop-shadow(0 2px 6px rgba(6,182,212,0.4));">
+        <span style="font-weight:800;font-size:15px;background:linear-gradient(to right,#22d3ee,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:-0.3px;">NJ</span>
+      </div>
       
       <div class="header-controls">
         <!-- Glass Opacity Slider -->
@@ -371,12 +375,10 @@
     <div id="errorBar" class="error-bar"></div>
 
     <div id="chatBody" class="chat-body">
-      <div class="welcome">
-        <h2>⚡ Translucent Floating Copilot</h2>
-        <p>You can see your IDE / code / problems directly behind this window!</p>
-        <p style="margin-top: 6px; font-size: 10.5px; color: #64748b;">
-          Adjust transparency using the <strong>👁️ slider</strong> above or press <strong>[</strong> and <strong>]</strong>.
-        </p>
+      <div class="welcome" style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;min-height:280px;text-align:center;">
+        <img src="/logo.png" alt="NJ" style="width:76px;height:auto;margin-bottom:14px;filter:drop-shadow(0 6px 20px rgba(6,182,212,0.5));">
+        <h2 style="font-size:22px;font-weight:800;background:linear-gradient(to right,#22d3ee,#2dd4bf,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:4px;letter-spacing:-0.5px;">Welcome to NJ.</h2>
+        <p style="font-size:13px;font-weight:600;letter-spacing:0.3px;background:linear-gradient(to right,#a5f3fc,#6ee7b7);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Research. Reason. Build.</p>
       </div>
     </div>
 

@@ -1,22 +1,21 @@
 import React, { useState, useEffect, useRef } from 'react';
-import Sidebar from './components/Sidebar';
-import TopNavbar from './components/TopNavbar';
-import ChatView from './components/ChatView';
-import ChatInput from './components/ChatInput';
+import Sidebar from './features/Sessions/Sidebar';
+import TopNavbar from './features/Layout/TopNavbar';
+import ChatView from './features/Chat/ChatView';
+import ChatInput from './features/Chat/ChatInput';
 import { 
-  fetchHealthStatus, 
-  fetchSessions, 
-  fetchSessionDetails, 
-  deleteSession, 
-  launchStealthWindow,
-  streamAnalyzeProblem, 
-  streamChatFollowUp 
+  GetSystemHealth as fetchHealthStatus, 
+  GetAllSessions as fetchSessions, 
+  GetSessionDetails as fetchSessionDetails, 
+  DeleteSession as deleteSession, 
+  StreamProblemAnalysis as streamAnalyzeProblem, 
+  StreamChatFollowUp as streamChatFollowUp 
 } from './services/api';
 import { 
-  captureCurrentScreenFrame, 
-  connectScreenStream,
-  isStreamConnected 
-} from './services/screenCapture';
+  CaptureScreenFrame as captureCurrentScreenFrame,
+  ConnectScreenStream as connectScreenStream,
+  IsStreamConnected as isStreamConnected
+} from './services/screen.service';
 import confetti from 'canvas-confetti';
 
 export default function App() {
@@ -42,12 +41,9 @@ export default function App() {
     localStorage.setItem('nijex_lang', selectedLanguage);
   }, [selectedLanguage]);
 
-  // Initial Load & Auto-Launch Stealth Mode (Always ON by default)
+  // Initial Load
   useEffect(() => {
     loadHealthAndSessions();
-    launchStealthWindow().catch(err => {
-      console.log('Stealth window init:', err);
-    });
     const interval = setInterval(loadHealthAndSessions, 30000);
     return () => clearInterval(interval);
   }, []);
@@ -123,16 +119,8 @@ export default function App() {
     );
   };
 
-  /**
-   * Launch Native Stealth Window (Excluded from Zoom, Teams, Meet screen capture via Win32 API)
-   */
-  const handleLaunchStealth = async () => {
-    try {
-      await launchStealthWindow();
-    } catch (e) {
-      console.warn('Stealth launch failed, falling back to PiP:', e);
-      handleTogglePiP();
-    }
+  const handleLaunchStealth = () => {
+    handleTogglePiP();
   };
 
   /**

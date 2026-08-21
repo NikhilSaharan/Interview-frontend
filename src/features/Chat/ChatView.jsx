@@ -108,47 +108,18 @@ export default function ChatView({
   if (messages.length === 0 && !isStreaming) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center p-6 text-center max-w-2xl mx-auto my-auto">
-        <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-indigo-600 to-pink-500 p-[2px] mb-5 shadow-xl shadow-indigo-500/20">
-          <div className="w-full h-full bg-slate-950 rounded-[14px] flex items-center justify-center">
-            <Sparkles className="w-7 h-7 text-indigo-400" />
-          </div>
-        </div>
+        <img 
+          src="/logo.png" 
+          alt="NJ" 
+          className="h-24 sm:h-28 w-auto object-contain drop-shadow-[0_8px_28px_rgba(6,182,212,0.5)] mb-6 animate-in zoom-in-95 duration-300"
+        />
 
-        <h2 className="text-2xl sm:text-3xl font-extrabold text-white mb-2 tracking-tight">
-          How can I mentor you today?
+        <h2 className="text-3xl sm:text-4xl font-extrabold mb-2 tracking-tight bg-gradient-to-r from-cyan-400 via-teal-300 to-emerald-400 bg-clip-text text-transparent drop-shadow-[0_2px_12px_rgba(6,182,212,0.35)]">
+          Welcome to NJ.
         </h2>
-        <p className="text-sm text-slate-400 max-w-md mb-8">
-          Keep Teams, Zoom, LeetCode, or your IDE open. Hit <strong>"Snap & Solve"</strong> to analyze any coding problem on your screen in <strong className="text-indigo-400">{selectedLanguage}</strong>.
+        <p className="text-base sm:text-lg font-semibold tracking-wide max-w-md bg-gradient-to-r from-cyan-200 via-teal-200 to-emerald-300 bg-clip-text text-transparent">
+          Research. Reason. Build.
         </p>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-lg text-left">
-          <button
-            onClick={onSnapScreen}
-            className="p-4 rounded-xl border border-slate-800 bg-slate-900/60 hover:bg-slate-800/70 hover:border-indigo-500/40 transition-all text-xs text-slate-300 flex flex-col gap-1.5 group"
-          >
-            <div className="flex items-center justify-between text-white font-semibold">
-              <span className="flex items-center gap-1.5">
-                <Monitor className="w-3.5 h-3.5 text-indigo-400" />
-                <span>Snap Active Screen</span>
-              </span>
-              <kbd className="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] font-mono text-indigo-300">
-                Ctrl+Space
-              </kbd>
-            </div>
-            <span className="text-slate-500 text-[11px]">
-              Extracts problem statement from Teams chat, Meet, IDE or any tab.
-            </span>
-          </button>
-
-          <div className="p-4 rounded-xl border border-slate-800 bg-slate-900/60 text-xs text-slate-300 flex flex-col gap-1.5">
-            <div className="text-white font-semibold flex items-center gap-1.5">
-              <span>⚡ Line-by-Line Mentorship</span>
-            </div>
-            <span className="text-slate-500 text-[11px]">
-              Provides optimal logic, intuition, and Big-O complexity.
-            </span>
-          </div>
-        </div>
       </div>
     );
   }
@@ -166,9 +137,11 @@ export default function ChatView({
         >
           {/* Assistant Avatar */}
           {msg.role === 'model' && (
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-600 flex items-center justify-center text-white flex-shrink-0 shadow-md shadow-indigo-600/30 mt-1">
-              <Sparkles className="w-4 h-4" />
-            </div>
+            <img 
+              src="/logo.png" 
+              alt="NJ" 
+              className="h-8 w-auto object-contain drop-shadow-[0_2px_8px_rgba(6,182,212,0.35)] flex-shrink-0 mt-1" 
+            />
           )}
 
           {/* Message Bubble Container */}
@@ -225,9 +198,11 @@ export default function ChatView({
       {/* Real-time Streaming Message Placeholder */}
       {isStreaming && (
         <div className="flex gap-3.5 max-w-4xl mx-auto justify-start animate-in fade-in">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-600 flex items-center justify-center text-white flex-shrink-0 shadow-md shadow-indigo-600/30 mt-1">
-            <Sparkles className="w-4 h-4" />
-          </div>
+          <img 
+            src="/logo.png" 
+            alt="NJ" 
+            className="h-8 w-auto object-contain drop-shadow-[0_2px_8px_rgba(6,182,212,0.45)] flex-shrink-0 mt-1 animate-pulse" 
+          />
 
           <div className="rounded-2xl p-5 bg-slate-900/90 border border-indigo-500/30 text-slate-200 rounded-bl-sm flex-1 shadow-lg">
             <div className="markdown-body">

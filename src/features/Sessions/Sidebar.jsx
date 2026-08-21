@@ -49,17 +49,16 @@ export default function Sidebar({
         
         {/* Sidebar Header & Brand */}
         <div className="p-4 border-b border-slate-800/80 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-500 to-pink-500 p-[1.5px] flex items-center justify-center shadow-md shadow-indigo-500/20">
-              <div className="w-full h-full bg-slate-950 rounded-[10px] flex items-center justify-center">
-                <Code2 className="w-4 h-4 text-indigo-400" />
-              </div>
-            </div>
+          <div className="flex items-center gap-3">
+            <img 
+              src="/logo.png" 
+              alt="NJ" 
+              className="h-10 w-auto object-contain drop-shadow-[0_4px_12px_rgba(6,182,212,0.45)]"
+            />
             <div>
-              <h2 className="text-sm font-bold text-white tracking-tight flex items-center gap-1">
-                Nijex <span className="text-indigo-400">AI</span>
+              <h2 className="text-lg font-extrabold bg-gradient-to-r from-cyan-400 to-emerald-400 bg-clip-text text-transparent tracking-tight">
+                NJ
               </h2>
-              <p className="text-[10px] text-slate-400 font-medium">Interview Copilot</p>
             </div>
           </div>
 
@@ -175,31 +174,6 @@ export default function Sidebar({
               );
             })
           )}
-        </div>
-
-        {/* Sidebar Footer: Model & API Key Health */}
-        <div className="p-3 border-t border-slate-800/80 bg-slate-950/50">
-          <div className="flex items-center justify-between text-xs px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-800">
-            <div className="flex items-center gap-2 min-w-0">
-              <Cpu className="w-3.5 h-3.5 text-violet-400 flex-shrink-0" />
-              <span className="font-mono text-[11px] text-slate-300 truncate">
-                {healthStatus?.model || '3.1 Flash Lite'}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1.5 flex-shrink-0">
-              {healthStatus?.isApiKeyConfigured ? (
-                <span className="flex items-center gap-1 text-emerald-400 text-[10px] font-semibold">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                  Active
-                </span>
-              ) : (
-                <span className="text-amber-400 text-[10px] font-semibold">
-                  Key Needed
-                </span>
-              )}
-            </div>
-          </div>
         </div>
 
       </aside>
