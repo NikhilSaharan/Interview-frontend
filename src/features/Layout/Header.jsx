@@ -1,12 +1,12 @@
 import React from 'react';
-import { 
-  Code2, 
-  Sparkles, 
-  History, 
-  Camera, 
-  CheckCircle2, 
-  AlertCircle, 
-  Cpu, 
+import {
+  Code2,
+  Sparkles,
+  History,
+  Camera,
+  CheckCircle2,
+  AlertCircle,
+  Cpu,
   Layers
 } from 'lucide-react';
 
@@ -18,11 +18,11 @@ export const SUPPORTED_LANGUAGES = [
   { id: 'Java', label: 'Java', ext: 'java', color: '#007396' },
 ];
 
-export default function Header({ 
-  selectedLanguage, 
-  setSelectedLanguage, 
-  healthStatus, 
-  onOpenHistory, 
+export default function Header({
+  selectedLanguage,
+  setSelectedLanguage,
+  healthStatus,
+  onOpenHistory,
   onOpenSnipModal,
   isStreaming,
   sessionCount = 0
@@ -30,7 +30,7 @@ export default function Header({
   return (
     <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-xl px-4 lg:px-8 py-3 transition-all">
       <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
-        
+
         {/* Brand & Title */}
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-violet-600 to-pink-500 p-[2px] shadow-lg shadow-indigo-500/20 flex items-center justify-center">
@@ -64,11 +64,10 @@ export default function Header({
                 key={lang.id}
                 onClick={() => setSelectedLanguage(lang.id)}
                 disabled={isStreaming}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 ${
-                  isSelected 
-                    ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30' 
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 ${isSelected
+                    ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
                     : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
-                } ${isStreaming ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  } ${isStreaming ? 'opacity-50 cursor-not-allowed' : ''}`}
               >
                 <span>{lang.label}</span>
               </button>
@@ -78,7 +77,7 @@ export default function Header({
 
         {/* Right Actions: Backend Status, History & Snip Trigger */}
         <div className="flex items-center gap-3">
-          
+
           {/* Status & Model Pill */}
           <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-slate-300">
             <Cpu className="w-3.5 h-3.5 text-violet-400" />
