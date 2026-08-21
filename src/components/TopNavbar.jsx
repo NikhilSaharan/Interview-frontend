@@ -32,7 +32,7 @@ export default function TopNavbar({
 
         <div className="flex items-center gap-2">
           <span className="text-sm font-bold text-white tracking-tight">
-            DSA Mentor
+            Nijex AI
           </span>
           <span className="badge badge-blue text-[10px]">
             {selectedLanguage}

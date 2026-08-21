@@ -125,7 +125,7 @@ export default function ProblemAnalysisView({
               </span>
             </div>
             <h3 className="text-sm font-semibold text-white">
-              DSA Problem Solution & Mentorship Breakdown
+              Nijex AI Solution & Mentorship Breakdown
             </h3>
             <p className="text-xs text-slate-400">
               Optimal solution, line-by-line justification, and Big-O complexity analysis.

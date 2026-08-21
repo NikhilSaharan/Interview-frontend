@@ -2,7 +2,7 @@
 (function () {
   if (document.getElementById('dsa-mentor-root')) return;
 
-  const API_ENDPOINT = 'http://localhost:5059/api/dsa';
+  const API_ENDPOINT = 'http://localhost:5059/nijex/chat';
   let isDrawerOpen = false;
   let isAnalyzing = false;
   let currentSessionId = null;

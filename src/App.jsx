@@ -21,7 +21,7 @@ import confetti from 'canvas-confetti';
 
 export default function App() {
   const [selectedLanguage, setSelectedLanguage] = useState(() => {
-    return localStorage.getItem('dsa_mentor_lang') || 'C++';
+    return localStorage.getItem('nijex_lang') || localStorage.getItem('dsa_mentor_lang') || 'C++';
   });
 
   const [healthStatus, setHealthStatus] = useState(null);
@@ -39,7 +39,7 @@ export default function App() {
 
   // Save selected language to storage
   useEffect(() => {
-    localStorage.setItem('dsa_mentor_lang', selectedLanguage);
+    localStorage.setItem('nijex_lang', selectedLanguage);
   }, [selectedLanguage]);
 
   // Initial Load & Auto-Launch Stealth Mode (Always ON by default)

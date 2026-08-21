@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DSA Mentor — Translucent Stealth Copilot</title>
+  <title>Nijex AI — Translucent Stealth Copilot</title>
   <!-- Marked.js for rock-solid Markdown parsing -->
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <!-- Highlight.js for code syntax highlighting -->
@@ -338,7 +338,7 @@
 <body>
   <div id="app-container">
     <div class="header">
-      <div class="brand"><span>⚡</span> DSA Mentor</div>
+      <div class="brand"><span>⚡</span> Nijex AI</div>
       
       <div class="header-controls">
         <!-- Glass Opacity Slider -->
@@ -388,7 +388,9 @@
   </div>
 
   <script>
-    const API = 'https://interview-backend-lr88.onrender.com/api/dsa';
+    const API = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+      ? 'http://localhost:5059/nijex/chat'
+      : 'https://interview-backend-lr88.onrender.com/nijex/chat';
     let sessionId = null;
     let isAnalyzing = false;
     let isListening = false;
@@ -561,9 +563,9 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            targetLanguage: langSelect.value,
-            imageBase64: imageBase64,
-            sessionId: sessionId
+            target_language: langSelect.value,
+            image_base64: imageBase64,
+            session_id: sessionId
           })
         });
 
@@ -630,13 +632,13 @@
       let rawContent = '';
 
       try {
-        const res = await fetch(`${API}/chat-followup-stream`, {
+        const res = await fetch(`${API}/followup-stream`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            sessionId: sessionId,
+            session_id: sessionId,
             message: text,
-            targetLanguage: langSelect.value
+            target_language: langSelect.value
           })
         });
 

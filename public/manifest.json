@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "DSA Mentor AI - Live Interview Copilot",
+  "name": "Nijex AI - Live Interview Copilot",
   "version": "1.0.0",
-  "description": "Instant on-page floating AI mentor for LeetCode, Teams, and any coding tab",
+  "description": "Instant on-page floating AI mentor for coding, interviews, and system design",
   "permissions": [
     "activeTab",
     "storage",
@@ -14,7 +14,7 @@
     "<all_urls>"
   ],
   "action": {
-    "default_title": "Open DSA Mentor"
+    "default_title": "Open Nijex AI"
   },
   "content_scripts": [
     {

@@ -1,5 +1,7 @@
-// API Service for communicating with live Render Backend
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://interview-backend-lr88.onrender.com/api/dsa';
+const API_BASE_URL = import.meta.env.VITE_API_URL || 
+  (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+    ? 'http://localhost:5059/nijex/chat'
+    : 'https://interview-backend-lr88.onrender.com/nijex/chat');
 
 export async function fetchHealthStatus() {
   try {
@@ -70,10 +72,11 @@ export async function streamAnalyzeProblem({
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        targetLanguage,
-        imageBase64,
-        additionalInstructions,
-        sessionId
+        target_language: targetLanguage,
+        image_base64: imageBase64 || null,
+        additional_instructions: additionalInstructions || null,
+        session_id: sessionId || null,
+        message: additionalInstructions || null
       }),
       signal
     });
@@ -149,15 +152,15 @@ export async function streamChatFollowUp({
   signal
 }) {
   try {
-    const response = await fetch(`${API_BASE_URL}/chat-followup-stream`, {
+    const response = await fetch(`${API_BASE_URL}/followup-stream`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        sessionId,
-        message,
-        targetLanguage
+        session_id: sessionId || null,
+        message: message,
+        target_language: targetLanguage || null
       }),
       signal
     });

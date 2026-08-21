@@ -99,18 +99,20 @@ export default function SessionHistoryModal({
           ) : (
             <div className="flex flex-col gap-3">
               {sessions.map((sess) => {
+                const sId = sess.session_id || sess.sessionId || String(Math.random());
                 const messageCount = sess.messages?.length || 0;
-                const formattedDate = new Date(sess.lastUpdatedAt || sess.createdAt).toLocaleDateString([], {
+                const formattedDate = new Date(sess.last_updated_at || sess.lastUpdatedAt || sess.created_at || sess.createdAt || Date.now()).toLocaleDateString([], {
                   month: 'short',
                   day: 'numeric',
                   hour: '2-digit',
                   minute: '2-digit'
                 });
+                const lang = sess.target_language || sess.targetLanguage || 'C++';
 
                 return (
                   <div
-                    key={sess.sessionId}
-                    onClick={() => handleSelect(sess.sessionId)}
+                    key={sId}
+                    onClick={() => handleSelect(sId)}
                     className="group p-4 rounded-xl border border-slate-800 bg-slate-950/60 hover:bg-slate-800/50 hover:border-indigo-500/40 transition-all cursor-pointer flex items-center justify-between gap-4"
                   >
                     <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -120,10 +122,10 @@ export default function SessionHistoryModal({
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-1">
                           <span className="badge badge-blue text-[10px]">
-                            {sess.targetLanguage || 'C++'}
+                            {lang}
                           </span>
                           <span className="text-xs text-slate-400 font-medium truncate">
-                            Session {sess.sessionId.slice(0, 8)}
+                            Session {sId.slice(0, 8)}
                           </span>
                         </div>
                         <div className="flex items-center gap-3 text-[11px] text-slate-500">
@@ -139,7 +141,7 @@ export default function SessionHistoryModal({
 
                     <div className="flex items-center gap-2">
                       <button
-                        onClick={(e) => handleDelete(sess.sessionId, e)}
+                        onClick={(e) => handleDelete(sId, e)}
                         className="p-2 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-950/30 transition-colors"
                         title="Delete Session"
                       >

@@ -57,9 +57,9 @@ export default function Sidebar({
             </div>
             <div>
               <h2 className="text-sm font-bold text-white tracking-tight flex items-center gap-1">
-                DSA Mentor <span className="text-indigo-400">AI</span>
+                Nijex <span className="text-indigo-400">AI</span>
               </h2>
-              <p className="text-[10px] text-slate-400 font-medium">ChatGPT-Style Coach</p>
+              <p className="text-[10px] text-slate-400 font-medium">Interview Copilot</p>
             </div>
           </div>
 
@@ -128,16 +128,19 @@ export default function Sidebar({
             </div>
           ) : (
             sessions.map((sess) => {
-              const isSelected = currentSessionId === sess.sessionId;
-              const dateStr = new Date(sess.lastUpdatedAt || sess.createdAt).toLocaleDateString([], {
+              const sId = sess.session_id || sess.sessionId || String(Math.random());
+              const isSelected = currentSessionId === sId;
+              const dateStr = new Date(sess.last_updated_at || sess.lastUpdatedAt || sess.created_at || sess.createdAt || Date.now()).toLocaleDateString([], {
                 month: 'short',
                 day: 'numeric'
               });
+              const title = sess.problem_title || sess.problemTitle || `Session ${sId.slice(0, 6)}`;
+              const lang = sess.target_language || sess.targetLanguage || 'C++';
 
               return (
                 <div
-                  key={sess.sessionId}
-                  onClick={() => onSelectSession(sess.sessionId)}
+                  key={sId}
+                  onClick={() => onSelectSession(sId)}
                   className={`group relative flex items-center justify-between px-3 py-2 rounded-xl text-xs transition-all cursor-pointer ${
                     isSelected
                       ? 'bg-indigo-950/60 border border-indigo-500/40 text-white font-medium'
@@ -150,10 +153,10 @@ export default function Sidebar({
                     }`} />
                     <div className="min-w-0 flex-1 truncate">
                       <p className="truncate text-xs">
-                        {sess.problemTitle || `Problem ${sess.sessionId.slice(0, 6)}`}
+                        {title}
                       </p>
                       <span className="text-[10px] text-slate-500 flex items-center gap-1 font-mono">
-                        {sess.targetLanguage || 'C++'} &bull; {dateStr}
+                        {lang} &bull; {dateStr}
                       </span>
                     </div>
                   </div>
@@ -161,7 +164,7 @@ export default function Sidebar({
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
-                      onDeleteSession(sess.sessionId);
+                      onDeleteSession(sId);
                     }}
                     className="opacity-0 group-hover:opacity-100 p-1 text-slate-500 hover:text-rose-400 rounded transition-opacity"
                     title="Delete Chat"

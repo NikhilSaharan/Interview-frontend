@@ -95,7 +95,7 @@ export default function ChatFollowUp({
                 <span className={`text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${
                   msg.role === 'user' ? 'bg-indigo-600/30 text-indigo-300' : 'bg-slate-800 text-slate-400'
                 }`}>
-                  {msg.role === 'user' ? 'Candidate' : 'DSA Mentor'}
+                  {msg.role === 'user' ? 'Candidate' : 'Nijex AI'}
                 </span>
                 <span className="text-[11px] text-slate-500 font-mono">
                   {new Date(msg.timestamp || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
