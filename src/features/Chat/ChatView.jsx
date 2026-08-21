@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import rehypeHighlight from 'rehype-highlight';
 import { 
   Check, 
   Copy, 
@@ -174,7 +173,6 @@ export default function ChatView({
               <div className="markdown-body">
                 <ReactMarkdown
                   remarkPlugins={[remarkGfm]}
-                  rehypePlugins={[rehypeHighlight]}
                   components={{
                     code: CodeBlock,
                   }}
@@ -208,7 +206,6 @@ export default function ChatView({
             <div className="markdown-body">
               <ReactMarkdown
                 remarkPlugins={[remarkGfm]}
-                rehypePlugins={[rehypeHighlight]}
                 components={{
                   code: CodeBlock,
                 }}
