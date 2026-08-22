@@ -9,7 +9,8 @@ import {
   Sparkles, 
   ChevronLeft,
   ChevronRight,
-  Clock
+  Clock,
+  Shield
 } from 'lucide-react';
 
 export const SUPPORTED_LANGUAGES = [
@@ -31,7 +32,8 @@ export default function Sidebar({
   healthStatus,
   isSidebarOpen,
   setIsSidebarOpen,
-  isStreaming
+  isStreaming,
+  onOpenAdmin
 }) {
   return (
     <>
@@ -174,6 +176,23 @@ export default function Sidebar({
               );
             })
           )}
+        </div>
+
+        {/* Sidebar Footer: Device Manager / Admin Link */}
+        <div className="p-3 border-t border-slate-800/80 bg-slate-950/40">
+          <button
+            onClick={onOpenAdmin}
+            className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-slate-900/80 hover:bg-slate-850 border border-slate-800 text-slate-300 hover:text-cyan-400 text-xs font-semibold transition-all group"
+            title="Open Master Device Manager (Monitor Laptops & Generate Keys)"
+          >
+            <div className="flex items-center gap-2">
+              <Shield className="w-4 h-4 text-cyan-400 group-hover:scale-110 transition-transform" />
+              <span>Device Manager</span>
+            </div>
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-cyan-950 border border-cyan-500/30 text-cyan-300 font-mono">
+              Admin
+            </span>
+          </button>
         </div>
 
       </aside>

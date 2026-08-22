@@ -5,7 +5,8 @@ import {
   Sparkles, 
   Monitor, 
   PictureInPicture2,
-  ShieldCheck
+  ShieldCheck,
+  Shield
 } from 'lucide-react';
 
 export default function TopNavbar({ 
@@ -15,7 +16,8 @@ export default function TopNavbar({
   onTogglePiP,
   isStreaming, 
   selectedLanguage, 
-  isStreamConnected 
+  isStreamConnected,
+  onOpenAdmin 
 }) {
   return (
     <header className="h-14 border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-xl px-4 flex items-center justify-between gap-4 flex-shrink-0">
@@ -64,6 +66,16 @@ export default function TopNavbar({
             <span className="hidden sm:inline">Screen Linked</span>
           </div>
         )}
+
+        {/* Master Admin / Device Manager */}
+        <button
+          onClick={onOpenAdmin}
+          className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-cyan-400 transition-all text-xs flex items-center gap-1.5 shadow-sm"
+          title="Master Admin — Live Connected Laptops & Key Generator"
+        >
+          <Shield className="w-3.5 h-3.5 text-cyan-400" />
+          <span className="hidden sm:inline text-[11px] font-semibold">Devices</span>
+        </button>
 
         {/* Always-on-Top Floating PiP Copilot */}
         <button

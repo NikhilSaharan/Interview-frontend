@@ -3,6 +3,7 @@ import Sidebar from './features/Sessions/Sidebar';
 import TopNavbar from './features/Layout/TopNavbar';
 import ChatView from './features/Chat/ChatView';
 import ChatInput from './features/Chat/ChatInput';
+import AdminDashboardModal from './features/Admin/AdminDashboardModal';
 import { 
   GetSystemHealth as fetchHealthStatus, 
   GetAllSessions as fetchSessions, 
@@ -32,8 +33,26 @@ export default function App() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [streamConnected, setStreamConnected] = useState(false);
   const [errorMessage, setErrorMessage] = useState(null);
+  const [isAdminOpen, setIsAdminOpen] = useState(() => {
+    return window.location.search.includes('admin') || window.location.hash.includes('admin');
+  });
 
   const abortControllerRef = useRef(null);
+
+  // Check URL changes for #admin or ?admin
+  useEffect(() => {
+    const handleUrlCheck = () => {
+      if (window.location.search.includes('admin') || window.location.hash.includes('admin')) {
+        setIsAdminOpen(true);
+      }
+    };
+    window.addEventListener('popstate', handleUrlCheck);
+    window.addEventListener('hashchange', handleUrlCheck);
+    return () => {
+      window.removeEventListener('popstate', handleUrlCheck);
+      window.removeEventListener('hashchange', handleUrlCheck);
+    };
+  }, []);
 
 
   // Save selected language to storage
@@ -342,6 +361,7 @@ export default function App() {
         isSidebarOpen={isSidebarOpen}
         setIsSidebarOpen={setIsSidebarOpen}
         isStreaming={isStreaming}
+        onOpenAdmin={() => setIsAdminOpen(true)}
       />
 
       {/* Main Chat Area */}
@@ -356,6 +376,7 @@ export default function App() {
             isStreaming={isStreaming}
             selectedLanguage={selectedLanguage}
             isStreamConnected={streamConnected}
+            onOpenAdmin={() => setIsAdminOpen(true)}
           />
 
           {/* Error Alert Bar */}
@@ -387,6 +408,12 @@ export default function App() {
           />
 
       </div>
+
+      {/* Master Admin / Device Manager Modal */}
+      <AdminDashboardModal
+        isOpen={isAdminOpen}
+        onClose={() => setIsAdminOpen(false)}
+      />
 
     </div>
   );
