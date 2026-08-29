@@ -615,10 +615,50 @@
     }
 
     // =========================================================================
-    // Capture Entire Screen via getDisplayMedia
+    // Capture Entire Screen via Native Desktop Bridge or getDisplayMedia
     // =========================================================================
+    function isNativeHost() {
+      return typeof window !== 'undefined' && !!(window.chrome && window.chrome.webview);
+    }
+
+    function captureNativeScreenAsync() {
+      if (!isNativeHost()) return Promise.resolve(null);
+      return new Promise((resolve) => {
+        const requestId = 'pop_' + Math.random().toString(36).substring(2, 9);
+        const timeout = setTimeout(() => {
+          try { window.chrome.webview.removeEventListener('message', handler); } catch {}
+          resolve(null);
+        }, 4000);
+        const handler = (e) => {
+          try {
+            let d = e.data;
+            if (typeof d === 'string') { try { d = JSON.parse(d); } catch {} }
+            if (d && d.type === 'NATIVE_SCREEN_CAPTURE_RESPONSE') {
+              clearTimeout(timeout);
+              try { window.chrome.webview.removeEventListener('message', handler); } catch {}
+              resolve(d.base64);
+            }
+          } catch {}
+        };
+        try {
+          window.chrome.webview.addEventListener('message', handler);
+          window.chrome.webview.postMessage({ type: 'NATIVE_SCREEN_CAPTURE_REQUEST', requestId });
+        } catch {
+          clearTimeout(timeout);
+          resolve(null);
+        }
+      });
+    }
+
     async function captureScreenBase64() {
       try {
+        if (isNativeHost()) {
+          const nativeData = await captureNativeScreenAsync();
+          if (nativeData) {
+            return nativeData.includes(',') ? nativeData.split(',')[1] : nativeData;
+          }
+        }
+
         if (!myStream || !myStream.active) {
           myStream = await navigator.mediaDevices.getDisplayMedia({
             video: {
