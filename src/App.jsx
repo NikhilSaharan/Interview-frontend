@@ -15,7 +15,8 @@ import {
 import { 
   CaptureScreenFrame as captureCurrentScreenFrame,
   ConnectScreenStream as connectScreenStream,
-  IsStreamConnected as isStreamConnected
+  IsStreamConnected as isStreamConnected,
+  isNativeHostAvailable
 } from './services/screen.service';
 import confetti from 'canvas-confetti';
 
@@ -93,6 +94,10 @@ export default function App() {
   };
 
   const handleConnectScreen = async () => {
+    if (isNativeHostAvailable()) {
+      setStreamConnected(true);
+      return;
+    }
     try {
       await connectScreenStream(true);
       setStreamConnected(true);

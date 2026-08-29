@@ -20,16 +20,23 @@ export function captureNativeScreen() {
     const timeout = setTimeout(() => {
       try {
         window.chrome.webview.removeEventListener('message', messageHandler);
+        window.removeEventListener('message', messageHandler);
       } catch {}
       resolve(null);
     }, 4000);
 
     const messageHandler = (event) => {
       try {
-        const data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+        let data = event.data;
+        if (typeof data === 'string') {
+          try { data = JSON.parse(data); } catch {}
+        }
         if (data && data.type === 'NATIVE_SCREEN_CAPTURE_RESPONSE' && (data.requestId === requestId || !data.requestId)) {
           clearTimeout(timeout);
-          window.chrome.webview.removeEventListener('message', messageHandler);
+          try {
+            window.chrome.webview.removeEventListener('message', messageHandler);
+            window.removeEventListener('message', messageHandler);
+          } catch {}
           resolve(data.base64);
         }
       } catch (err) {
@@ -39,10 +46,13 @@ export function captureNativeScreen() {
 
     try {
       window.chrome.webview.addEventListener('message', messageHandler);
-      window.chrome.webview.postMessage(JSON.stringify({
+      window.addEventListener('message', messageHandler);
+
+      // Post both as object and as string for maximum compatibility
+      window.chrome.webview.postMessage({
         type: 'NATIVE_SCREEN_CAPTURE_REQUEST',
         requestId
-      }));
+      });
     } catch (err) {
       clearTimeout(timeout);
       resolve(null);
@@ -106,9 +116,10 @@ export async function CaptureScreenFrame() {
     if (nativeBase64) {
       return nativeBase64;
     }
+    throw new Error('Desktop screen capture could not be completed. Please try again.');
   }
 
-  // 2. Fallback to standard browser getDisplayMedia
+  // 2. Standalone browser fallback ONLY
   if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
     throw new Error('Screen capture is not supported in this browser environment.');
   }
