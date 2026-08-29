@@ -600,8 +600,25 @@
       return msg;
     }
 
+    function cleanMathNotation(text) {
+      if (!text) return '';
+      return text
+        .replace(/\$\\rightarrow\$/g, '→')
+        .replace(/\\rightarrow/g, '→')
+        .replace(/\$\\leftarrow\$/g, '←')
+        .replace(/\\leftarrow/g, '←')
+        .replace(/\$\\Rightarrow\$/g, '⇒')
+        .replace(/\\Rightarrow/g, '⇒')
+        .replace(/\$\\times\$/g, '×')
+        .replace(/\\times/g, '×')
+        .replace(/\$\\dots\$/g, '...')
+        .replace(/\\dots/g, '...')
+        .replace(/\$\\approx\$/g, '≈')
+        .replace(/\\approx/g, '≈');
+    }
+
     function renderMarkdown(el, markdownText) {
-      el.innerHTML = marked.parse(markdownText);
+      el.innerHTML = marked.parse(cleanMathNotation(markdownText));
       el.querySelectorAll('pre').forEach(pre => {
         if (!pre.querySelector('.copy-btn')) {
           const btn = document.createElement('button');

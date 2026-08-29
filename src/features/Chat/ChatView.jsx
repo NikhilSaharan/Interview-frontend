@@ -22,6 +22,24 @@ export default function ChatView({
 }) {
   const [copiedCodeIndex, setCopiedCodeIndex] = useState(null);
   const [zoomedImage, setZoomedImage] = useState(null);
+  const messagesEndRef = React.useRef(null);
+
+  const cleanMathNotation = (text) => {
+    if (!text) return '';
+    return text
+      .replace(/\$\\rightarrow\$/g, '→')
+      .replace(/\\rightarrow/g, '→')
+      .replace(/\$\\leftarrow\$/g, '←')
+      .replace(/\\leftarrow/g, '←')
+      .replace(/\$\\Rightarrow\$/g, '⇒')
+      .replace(/\\Rightarrow/g, '⇒')
+      .replace(/\$\\times\$/g, '×')
+      .replace(/\\times/g, '×')
+      .replace(/\$\\dots\$/g, '...')
+      .replace(/\\dots/g, '...')
+      .replace(/\$\\approx\$/g, '≈')
+      .replace(/\\approx/g, '≈');
+  };
 
   const handleCopyCode = (codeText, index) => {
     navigator.clipboard.writeText(codeText);
@@ -172,7 +190,7 @@ export default function ChatView({
                     code: CodeBlock,
                   }}
                 >
-                  {msg.text}
+                  {cleanMathNotation(msg.text)}
                 </ReactMarkdown>
               </div>
             )}
@@ -205,7 +223,7 @@ export default function ChatView({
                   code: CodeBlock,
                 }}
               >
-                {streamingContent}
+                {cleanMathNotation(streamingContent)}
               </ReactMarkdown>
               <span className="streaming-cursor" />
             </div>
