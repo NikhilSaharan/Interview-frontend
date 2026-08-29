@@ -12,6 +12,7 @@ import {
   HelpCircle,
   FileText
 } from 'lucide-react';
+import { isNativeHostAvailable, captureNativeScreen } from '../../services/screen.service';
 
 export default function SnipScreenModal({ 
   isOpen, 
@@ -76,6 +77,18 @@ export default function SnipScreenModal({
   const handleStartScreenCapture = async () => {
     try {
       setIsCapturingScreen(true);
+
+      // 1. Silent native capture for Desktop EXE (Zero screen share banner!)
+      if (isNativeHostAvailable()) {
+        const nativeDataUrl = await captureNativeScreen();
+        if (nativeDataUrl) {
+          loadRawImage(nativeDataUrl);
+          setIsCapturingScreen(false);
+          return;
+        }
+      }
+
+      // 2. Browser WebRTC getDisplayMedia fallback
       const stream = await navigator.mediaDevices.getDisplayMedia({
         video: {
           displaySurface: 'window',

@@ -16,6 +16,7 @@ import {
   Minimize2,
   Video
 } from 'lucide-react';
+import { isNativeHostAvailable, captureNativeScreen } from '../../services/screen.service';
 
 export default function LiveScreenWatcher({ 
   selectedLanguage, 
@@ -85,6 +86,24 @@ export default function LiveScreenWatcher({
    * Start Live Screen Share Session (Only needs to be granted ONCE)
    */
   const startScreenStream = async (triggerImmediate = false) => {
+    // 1. Silent native capture mode for Desktop EXE (Zero browser permissions, Zero sharing banner!)
+    if (isNativeHostAvailable()) {
+      setIsStreamActive(true);
+      setStreamInfo({
+        label: 'Native Desktop Screen (Stealth Mode)',
+        displaySurface: 'screen',
+        width: window.screen?.width || 1920,
+        height: window.screen?.height || 1080
+      });
+      if (triggerImmediate) {
+        setTimeout(() => {
+          captureAndSolve();
+        }, 300);
+      }
+      return;
+    }
+
+    // 2. Browser getDisplayMedia fallback
     try {
       const stream = await navigator.mediaDevices.getDisplayMedia({
         video: {
@@ -149,8 +168,24 @@ export default function LiveScreenWatcher({
   /**
    * Capture Frame from Active Stream & Send to Gemini without ANY modal/copy-paste
    */
-  const captureAndSolve = () => {
-    if (!videoRef.current || !streamRef.current || isStreaming) return;
+  const captureAndSolve = async () => {
+    if (isStreaming) return;
+
+    // 1. Silent native capture for Desktop EXE (Zero screen share banner!)
+    if (isNativeHostAvailable()) {
+      const nativeBase64 = await captureNativeScreen();
+      if (nativeBase64) {
+        setLastCaptureTime(new Date().toLocaleTimeString());
+        onTriggerAnalysis({
+          imageBase64: nativeBase64,
+          additionalInstructions: 'Automatically extract problem, test cases, and analyze the user’s live code editor on screen.'
+        });
+        return;
+      }
+    }
+
+    // 2. Browser stream capture fallback
+    if (!videoRef.current || !streamRef.current) return;
 
     const video = videoRef.current;
     if (video.videoWidth === 0 || video.videoHeight === 0) return;

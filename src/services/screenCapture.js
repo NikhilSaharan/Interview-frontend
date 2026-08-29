@@ -1,3 +1,5 @@
+import { isNativeHostAvailable, captureNativeScreen } from './screen.service';
+
 // Screen Capture — LOCAL-FIRST, no parent window dependency
 let persistentStream = null;
 let hiddenVideoEl = null;
@@ -23,6 +25,7 @@ function getHiddenVideoElement() {
  * Connect screen stream — always local, no parent delegation
  */
 export async function connectScreenStream(forceNew = false) {
+  if (isNativeHostAvailable()) return true;
   if (isChromeExtension()) return true;
 
   if (!persistentStream || forceNew || !persistentStream.active) {
@@ -47,6 +50,14 @@ export async function connectScreenStream(forceNew = false) {
  * Capture current screen frame — LOCAL FIRST, ImageCapture for background immunity
  */
 export async function captureCurrentScreenFrame(options = {}) {
+  // 1. Silent native capture for Desktop EXE (Zero screen share banner!)
+  if (isNativeHostAvailable()) {
+    const nativeBase64 = await captureNativeScreen();
+    if (nativeBase64) {
+      return nativeBase64;
+    }
+  }
+
   if (isChromeExtension()) {
     return new Promise((resolve, reject) => {
       chrome.tabs.captureVisibleTab(null, { format: 'png' }, (dataUrl) => {

@@ -1,9 +1,60 @@
 let cachedStream = null;
 
 /**
+ * Checks if the application is running inside the native Desktop EXE (WebView2).
+ */
+export function isNativeHostAvailable() {
+  return typeof window !== 'undefined' && !!(window.chrome && window.chrome.webview);
+}
+
+/**
+ * Captures screen invisibly using the native Desktop EXE (C# CopyFromScreen).
+ * Generates ZERO browser notifications, ZERO screen-sharing banners, and ZERO taskbar items.
+ */
+export function captureNativeScreen() {
+  if (!isNativeHostAvailable()) return Promise.resolve(null);
+
+  return new Promise((resolve) => {
+    const requestId = 'req_' + Math.random().toString(36).substring(2, 9);
+
+    const timeout = setTimeout(() => {
+      try {
+        window.chrome.webview.removeEventListener('message', messageHandler);
+      } catch {}
+      resolve(null);
+    }, 4000);
+
+    const messageHandler = (event) => {
+      try {
+        const data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+        if (data && data.type === 'NATIVE_SCREEN_CAPTURE_RESPONSE' && (data.requestId === requestId || !data.requestId)) {
+          clearTimeout(timeout);
+          window.chrome.webview.removeEventListener('message', messageHandler);
+          resolve(data.base64);
+        }
+      } catch (err) {
+        // Ignore parse errors from other messages
+      }
+    };
+
+    try {
+      window.chrome.webview.addEventListener('message', messageHandler);
+      window.chrome.webview.postMessage(JSON.stringify({
+        type: 'NATIVE_SCREEN_CAPTURE_REQUEST',
+        requestId
+      }));
+    } catch (err) {
+      clearTimeout(timeout);
+      resolve(null);
+    }
+  });
+}
+
+/**
  * Checks if screen stream is currently active.
  */
 export function IsStreamConnected() {
+  if (isNativeHostAvailable()) return true;
   return !!(cachedStream && cachedStream.active && cachedStream.getVideoTracks().some(t => t.readyState === 'live'));
 }
 
@@ -11,6 +62,10 @@ export function IsStreamConnected() {
  * Connects or re-requests display capture stream.
  */
 export async function ConnectScreenStream(forceNew = false) {
+  if (isNativeHostAvailable()) {
+    return true;
+  }
+
   if (!forceNew && IsStreamConnected()) {
     return cachedStream;
   }
@@ -41,9 +96,19 @@ export async function ConnectScreenStream(forceNew = false) {
 }
 
 /**
- * Captures a screenshot frame using navigator.mediaDevices.getDisplayMedia.
+ * Captures a screenshot frame.
+ * If running in Desktop EXE, uses 100% silent native capture without browser banners.
  */
 export async function CaptureScreenFrame() {
+  // 1. Silent native capture for Desktop EXE (Zero screen share banner!)
+  if (isNativeHostAvailable()) {
+    const nativeBase64 = await captureNativeScreen();
+    if (nativeBase64) {
+      return nativeBase64;
+    }
+  }
+
+  // 2. Fallback to standard browser getDisplayMedia
   if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
     throw new Error('Screen capture is not supported in this browser environment.');
   }
