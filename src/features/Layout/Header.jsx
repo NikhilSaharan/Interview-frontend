@@ -82,7 +82,7 @@ export default function Header({
           <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-slate-300">
             <Cpu className="w-3.5 h-3.5 text-violet-400" />
             <span className="font-mono text-[11px] text-slate-300">
-              {healthStatus?.model || '3.1 Flash Lite'}
+              {healthStatus?.model || '3.5 Flash Lite'}
             </span>
             <div className="w-[1px] h-3 bg-slate-700 mx-0.5" />
             <div className="flex items-center gap-1">

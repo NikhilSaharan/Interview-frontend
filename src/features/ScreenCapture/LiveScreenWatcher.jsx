@@ -312,7 +312,7 @@ export default function LiveScreenWatcher({
             Last Screen Snapshot Sent: {lastCaptureTime}
           </span>
           <span className="text-slate-400">
-            Vision Model: <strong className="text-slate-300">Gemini 3.1 Flash Lite</strong>
+            Vision Model: <strong className="text-slate-300">Gemini 3.5 Flash Lite</strong>
           </span>
         </div>
       )}
