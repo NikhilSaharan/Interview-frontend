@@ -25,6 +25,11 @@
   --font-mono: 'Fira Code', 'JetBrains Mono', Consolas, Monaco, monospace;
 }
 
+/* 100% Stealth Mode: Standard default mouse arrow everywhere — never leaks hand/I-beam/move cursor */
+*, *::before, *::after, html, body, input, textarea, button, select, a, kbd, label, div, span, svg, p, h1, h2, h3, h4, h5, h6, pre, code {
+  cursor: default !important;
+}
+
 * {
   margin: 0;
   padding: 0;
