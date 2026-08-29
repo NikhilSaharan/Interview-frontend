@@ -6,8 +6,11 @@ import {
   Monitor, 
   PictureInPicture2,
   ShieldCheck,
-  Shield
+  Shield,
+  X,
+  Minus
 } from 'lucide-react';
+import { isNativeHostAvailable } from '../../services/screen.service';
 
 export default function TopNavbar({ 
   onToggleSidebar, 
@@ -19,6 +22,20 @@ export default function TopNavbar({
   isStreamConnected,
   onOpenAdmin 
 }) {
+  const isDesktopExe = isNativeHostAvailable();
+
+  const handleCloseApp = () => {
+    if (window.chrome?.webview) {
+      window.chrome.webview.postMessage(JSON.stringify({ type: 'CLOSE_APP_REQUEST' }));
+    }
+  };
+
+  const handleMinimizeApp = () => {
+    if (window.chrome?.webview) {
+      window.chrome.webview.postMessage(JSON.stringify({ type: 'MINIMIZE_APP_REQUEST' }));
+    }
+  };
+
   return (
     <header className="h-14 border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-xl px-4 flex items-center justify-between gap-4 flex-shrink-0">
       
@@ -51,7 +68,12 @@ export default function TopNavbar({
       <div className="flex items-center gap-2.5">
 
         {/* Link Screen Button / Status */}
-        {!isStreamConnected ? (
+        {isDesktopExe ? (
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-950/50 border border-emerald-500/30 text-emerald-400 text-xs font-semibold" title="Stealth Native Capture (Zero browser banner)">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="hidden sm:inline">Stealth Linked</span>
+          </div>
+        ) : !isStreamConnected ? (
           <button
             onClick={onConnectScreen}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 border border-indigo-500/40 text-indigo-300 hover:text-white hover:bg-indigo-950/40 text-xs font-semibold transition-all shadow-sm"
@@ -78,14 +100,16 @@ export default function TopNavbar({
         </button>
 
         {/* Always-on-Top Floating PiP Copilot */}
-        <button
-          onClick={onTogglePiP}
-          className="p-2 rounded-xl bg-indigo-950/80 hover:bg-indigo-900/80 border border-indigo-500/40 text-indigo-300 hover:text-white transition-all text-xs flex items-center gap-1.5 shadow-md shadow-indigo-950/50"
-          title="Open Always-on-Top Floating PiP Window (Stays pinned over LeetCode/Teams/Zoom!)"
-        >
-          <PictureInPicture2 className="w-3.5 h-3.5 text-indigo-400" />
-          <span className="text-[11px] font-semibold">Always-on-Top PiP</span>
-        </button>
+        {!isDesktopExe && (
+          <button
+            onClick={onTogglePiP}
+            className="p-2 rounded-xl bg-indigo-950/80 hover:bg-indigo-900/80 border border-indigo-500/40 text-indigo-300 hover:text-white transition-all text-xs flex items-center gap-1.5 shadow-md shadow-indigo-950/50"
+            title="Open Always-on-Top Floating PiP Window (Stays pinned over LeetCode/Teams/Zoom!)"
+          >
+            <PictureInPicture2 className="w-3.5 h-3.5 text-indigo-400" />
+            <span className="text-[11px] font-semibold">Always-on-Top PiP</span>
+          </button>
+        )}
 
         {/* Primary Instant Snap Button */}
         <button
@@ -102,6 +126,26 @@ export default function TopNavbar({
             Ctrl+Space
           </kbd>
         </button>
+
+        {/* Desktop Close Button (1-Click Exit) */}
+        {isDesktopExe && (
+          <div className="flex items-center gap-1 ml-1 pl-2 border-l border-slate-800">
+            <button
+              onClick={handleMinimizeApp}
+              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+              title="Minimize Window"
+            >
+              <Minus className="w-4 h-4" />
+            </button>
+            <button
+              onClick={handleCloseApp}
+              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-rose-600 transition-colors"
+              title="Exit Application"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
 
       </div>
 
