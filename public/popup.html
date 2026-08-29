@@ -618,31 +618,62 @@
     // Capture Entire Screen via Native Desktop Bridge or getDisplayMedia
     // =========================================================================
     function isNativeHost() {
-      return typeof window !== 'undefined' && !!(window.chrome && window.chrome.webview);
+      if (typeof window === 'undefined') return false;
+      return !!(
+        window.__IS_NATIVE_DESKTOP_EXE__ ||
+        (window.chrome && window.chrome.webview) ||
+        (window.parent && window.parent !== window && window.parent.chrome && window.parent.chrome.webview)
+      );
     }
 
-    function captureNativeScreenAsync() {
-      if (!isNativeHost()) return Promise.resolve(null);
+    async function captureNativeScreenAsync() {
+      if (!isNativeHost()) return null;
+
+      // 1. Direct COM Host Object Bridge
+      try {
+        const hostObj = window.chrome?.webview?.hostObjects?.nativeHost || 
+                        window.parent?.chrome?.webview?.hostObjects?.nativeHost;
+        if (hostObj) {
+          const base64 = await hostObj.CaptureScreen();
+          if (base64 && base64.length > 50) return base64;
+        }
+      } catch (e) {
+        console.warn('HostObject failed in popup:', e);
+      }
+
+      // 2. WebMessage fallback
       return new Promise((resolve) => {
         const requestId = 'pop_' + Math.random().toString(36).substring(2, 9);
+        const webviewObj = window.chrome?.webview || window.parent?.chrome?.webview;
+        if (!webviewObj) return resolve(null);
+
         const timeout = setTimeout(() => {
-          try { window.chrome.webview.removeEventListener('message', handler); } catch {}
+          try {
+            webviewObj.removeEventListener('message', handler);
+            window.removeEventListener('message', handler);
+          } catch {}
           resolve(null);
         }, 4000);
+
         const handler = (e) => {
           try {
             let d = e.data;
             if (typeof d === 'string') { try { d = JSON.parse(d); } catch {} }
-            if (d && d.type === 'NATIVE_SCREEN_CAPTURE_RESPONSE') {
+            if (d && d.type === 'NATIVE_SCREEN_CAPTURE_RESPONSE' && (d.requestId === requestId || !d.requestId)) {
               clearTimeout(timeout);
-              try { window.chrome.webview.removeEventListener('message', handler); } catch {}
+              try {
+                webviewObj.removeEventListener('message', handler);
+                window.removeEventListener('message', handler);
+              } catch {}
               resolve(d.base64);
             }
           } catch {}
         };
+
         try {
-          window.chrome.webview.addEventListener('message', handler);
-          window.chrome.webview.postMessage({ type: 'NATIVE_SCREEN_CAPTURE_REQUEST', requestId });
+          webviewObj.addEventListener('message', handler);
+          window.addEventListener('message', handler);
+          webviewObj.postMessage({ type: 'NATIVE_SCREEN_CAPTURE_REQUEST', requestId });
         } catch {
           clearTimeout(timeout);
           resolve(null);
@@ -657,16 +688,13 @@
           if (nativeData) {
             return nativeData.includes(',') ? nativeData.split(',')[1] : nativeData;
           }
+          throw new Error('Desktop screen capture failed. Please try again.');
         }
 
         if (!myStream || !myStream.active) {
-          myStream = await navigator.mediaDevices.getDisplayMedia({
-            video: {
-              displaySurface: 'monitor',
-              cursor: 'always'
-            },
-            audio: false
-          });
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+            throw new Error('Browser screen sharing is not supported.');
+          }
           myStream.getVideoTracks()[0].onended = () => {
             myStream = null;
             setStatus('Screen sharing stopped');

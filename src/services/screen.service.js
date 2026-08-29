@@ -4,22 +4,44 @@ let cachedStream = null;
  * Checks if the application is running inside the native Desktop EXE (WebView2).
  */
 export function isNativeHostAvailable() {
-  return typeof window !== 'undefined' && !!(window.chrome && window.chrome.webview);
+  if (typeof window === 'undefined') return false;
+  return !!(
+    window.__IS_NATIVE_DESKTOP_EXE__ ||
+    (window.chrome && window.chrome.webview) ||
+    (window.parent && window.parent !== window && window.parent.chrome && window.parent.chrome.webview)
+  );
 }
 
 /**
  * Captures screen invisibly using the native Desktop EXE (C# CopyFromScreen).
  * Generates ZERO browser notifications, ZERO screen-sharing banners, and ZERO taskbar items.
  */
-export function captureNativeScreen() {
-  if (!isNativeHostAvailable()) return Promise.resolve(null);
+export async function captureNativeScreen() {
+  if (!isNativeHostAvailable()) return null;
 
+  // 1. Direct COM Host Object Bridge (Instant, synchronous / direct Task<string>)
+  try {
+    const hostObj = window.chrome?.webview?.hostObjects?.nativeHost || 
+                    window.parent?.chrome?.webview?.hostObjects?.nativeHost;
+    if (hostObj) {
+      const base64 = await hostObj.CaptureScreen();
+      if (base64 && base64.length > 50) {
+        return base64;
+      }
+    }
+  } catch (err) {
+    console.warn('[NativeHostBridge] HostObject error, falling back to WebMessage:', err);
+  }
+
+  // 2. WebMessage bridge fallback
   return new Promise((resolve) => {
     const requestId = 'req_' + Math.random().toString(36).substring(2, 9);
+    const webviewObj = window.chrome?.webview || window.parent?.chrome?.webview;
+    if (!webviewObj) return resolve(null);
 
     const timeout = setTimeout(() => {
       try {
-        window.chrome.webview.removeEventListener('message', messageHandler);
+        webviewObj.removeEventListener('message', messageHandler);
         window.removeEventListener('message', messageHandler);
       } catch {}
       resolve(null);
@@ -34,7 +56,7 @@ export function captureNativeScreen() {
         if (data && data.type === 'NATIVE_SCREEN_CAPTURE_RESPONSE' && (data.requestId === requestId || !data.requestId)) {
           clearTimeout(timeout);
           try {
-            window.chrome.webview.removeEventListener('message', messageHandler);
+            webviewObj.removeEventListener('message', messageHandler);
             window.removeEventListener('message', messageHandler);
           } catch {}
           resolve(data.base64);
@@ -45,11 +67,10 @@ export function captureNativeScreen() {
     };
 
     try {
-      window.chrome.webview.addEventListener('message', messageHandler);
+      webviewObj.addEventListener('message', messageHandler);
       window.addEventListener('message', messageHandler);
 
-      // Post both as object and as string for maximum compatibility
-      window.chrome.webview.postMessage({
+      webviewObj.postMessage({
         type: 'NATIVE_SCREEN_CAPTURE_REQUEST',
         requestId
       });
