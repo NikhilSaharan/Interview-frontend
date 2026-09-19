@@ -6,6 +6,21 @@ import {
   Mic,
   Radio
 } from 'lucide-react';
+import { TranscribeAudio } from '../../services/chat.service.js';
+
+// Helper to convert audio Blob into base64 string
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const dataUrl = reader.result;
+      const base64 = typeof dataUrl === 'string' ? dataUrl.split(',')[1] : '';
+      resolve(base64);
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
 
 // ---------------------------------------------------------------------------
 // Technical term corrections — fixes common STT misrecognitions for Indian
@@ -128,34 +143,68 @@ export default function ChatInput({
   const isListeningRef = useRef(false);
   const finalTranscriptRef = useRef('');
 
-  // Web Audio API refs for mic gain boost (fixes low-volume issue)
+  // Web Audio API & MediaRecorder refs for mic gain boost & Gemini STT
   const audioContextRef = useRef(null);
   const gainNodeRef = useRef(null);
   const analyserRef = useRef(null);
   const mediaStreamRef = useRef(null);
   const animFrameRef = useRef(null);
+  const mediaRecorderRef = useRef(null);
+  const audioChunksRef = useRef([]);
+  const lastSpeechTimeRef = useRef(Date.now());
+  const hasSpeechSinceLastChunkRef = useRef(false);
+  const recordingStartTimeRef = useRef(Date.now());
 
-  // Check if Speech Recognition is supported
+  // Check if Speech Recognition or MediaRecorder is supported
   useEffect(() => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      setMicSupported(false);
+    const hasMedia = typeof navigator !== 'undefined' && navigator.mediaDevices && !!navigator.mediaDevices.getUserMedia;
+    const hasSpeech = typeof window !== 'undefined' && (!!window.SpeechRecognition || !!window.webkitSpeechRecognition);
+    setMicSupported(Boolean(hasMedia || hasSpeech));
+  }, []);
+
+  // Slice currently recorded audio and trigger Gemini transcription
+  const _sliceAndTranscribe = useCallback(() => {
+    hasSpeechSinceLastChunkRef.current = false;
+    lastSpeechTimeRef.current = Date.now();
+    recordingStartTimeRef.current = Date.now();
+    const recorder = mediaRecorderRef.current;
+    if (recorder && recorder.state === 'recording') {
+      try {
+        recorder.stop();
+      } catch (e) { }
     }
   }, []);
 
-  // --- Volume visualizer tick ---
+  // --- Volume visualizer tick & VAD (Voice Activity Detection) ---
   const _tickVolume = useCallback(() => {
     if (!analyserRef.current || !isListeningRef.current) return;
     const data = new Uint8Array(analyserRef.current.frequencyBinCount);
     analyserRef.current.getByteFrequencyData(data);
     const avg = data.reduce((s, v) => s + v, 0) / data.length;
     setVolumeLevel(Math.min(1, avg / 80)); // normalize to 0-1
-    animFrameRef.current = requestAnimationFrame(_tickVolume);
-  }, []);
 
-  // --- Tear down Web Audio pipeline ---
+    // Voice activity detection
+    if (avg > 14) {
+      lastSpeechTimeRef.current = Date.now();
+      hasSpeechSinceLastChunkRef.current = true;
+    } else if (hasSpeechSinceLastChunkRef.current && (Date.now() - lastSpeechTimeRef.current > 1200)) {
+      // Silence detected after user spoke -> trigger transcription
+      _sliceAndTranscribe();
+    } else if (hasSpeechSinceLastChunkRef.current && (Date.now() - recordingStartTimeRef.current > 7000)) {
+      // Continuous speech for > 7s -> slice chunk to avoid large payloads
+      _sliceAndTranscribe();
+    }
+
+    animFrameRef.current = requestAnimationFrame(_tickVolume);
+  }, [_sliceAndTranscribe]);
+
+  // --- Tear down Web Audio & MediaRecorder pipeline ---
   const _teardownAudio = useCallback(() => {
     if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      try { mediaRecorderRef.current.stop(); } catch (e) { }
+      mediaRecorderRef.current = null;
+    }
     if (mediaStreamRef.current) {
       mediaStreamRef.current.getTracks().forEach(t => t.stop());
       mediaStreamRef.current = null;
@@ -169,11 +218,8 @@ export default function ChatInput({
     setVolumeLevel(0);
   }, []);
 
-  // --- Set up Web Audio API: mic â†’ gain boost â†’ destination ---
-  // This is what fixes low-volume speech. The browser's speech recognizer
-  // receives the boosted signal, not the raw quiet microphone stream.
+  // --- Set up Web Audio API + MediaRecorder for Gemini STT ---
   const _setupAudio = useCallback(async () => {
-    // If audio pipeline is already active and running, don't re-acquire
     if (mediaStreamRef.current && mediaStreamRef.current.active) {
       return;
     }
@@ -181,10 +227,10 @@ export default function ChatInput({
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: {
           echoCancellation: true,
-          noiseSuppression: true,    // OS-level noise suppression
-          autoGainControl: false,    // We control gain manually below
-          sampleRate: 16000,         // Optimal for speech recognition models
-          channelCount: 1,           // Mono - what speech APIs expect
+          noiseSuppression: true,
+          autoGainControl: false,
+          sampleRate: 16000,
+          channelCount: 1,
         }
       });
       mediaStreamRef.current = stream;
@@ -194,28 +240,81 @@ export default function ChatInput({
 
       const source = ctx.createMediaStreamSource(stream);
 
-      // Gain node — amplifies quiet voices. 2.5 = 2.5x amplification.
-      // This is the key fix: low-volume speech gets boosted before recognition.
       const gain = ctx.createGain();
       gain.gain.value = 2.5;
       gainNodeRef.current = gain;
 
-      // Analyser for volume bar
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 256;
       analyserRef.current = analyser;
 
-      // Route: mic source → gain boost → analyser → speakers (destination)
-      // The boosted stream feeds back to the same MediaStream the browser uses internally
       source.connect(gain);
       gain.connect(analyser);
-      // Note: do NOT connect to ctx.destination to avoid speaker feedback/echo
-
 
       _tickVolume();
+
+      // Set up MediaRecorder for robust AI audio transcription
+      if (typeof MediaRecorder !== 'undefined') {
+        let recorderMime = 'audio/webm';
+        if (!MediaRecorder.isTypeSupported('audio/webm')) {
+          if (MediaRecorder.isTypeSupported('audio/mp4')) recorderMime = 'audio/mp4';
+          else if (MediaRecorder.isTypeSupported('audio/ogg')) recorderMime = 'audio/ogg';
+          else recorderMime = '';
+        }
+
+        const recorder = recorderMime
+          ? new MediaRecorder(stream, { mimeType: recorderMime })
+          : new MediaRecorder(stream);
+
+        recorder.ondataavailable = (evt) => {
+          if (evt.data && evt.data.size > 0) {
+            audioChunksRef.current.push(evt.data);
+          }
+        };
+
+        recorder.onstop = async () => {
+          const chunks = [...audioChunksRef.current];
+          audioChunksRef.current = [];
+          if (chunks.length === 0) return;
+
+          const mime = recorder.mimeType || 'audio/webm';
+          const blob = new Blob(chunks, { type: mime });
+
+          // If listening is still active, restart recording for next phrase
+          if (isListeningRef.current && mediaStreamRef.current && mediaStreamRef.current.active) {
+            try {
+              recorder.start();
+            } catch (e) { }
+          }
+
+          if (blob.size < 1200) return; // ignore silence
+
+          try {
+            const base64 = await blobToBase64(blob);
+            if (!base64) return;
+            const transcript = await TranscribeAudio({ base64Audio: base64, mimeType: mime });
+            if (transcript && transcript.trim()) {
+              const cleaned = applyCorrections(transcript.trim());
+              setText((prev) => (prev ? `${prev} ${cleaned}` : cleaned));
+              if (textareaRef.current) {
+                textareaRef.current.style.height = 'auto';
+                textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 140)}px`;
+              }
+            }
+          } catch (err) {
+            console.warn('Gemini transcription error:', err);
+          }
+        };
+
+        try {
+          recorder.start();
+          recordingStartTimeRef.current = Date.now();
+          lastSpeechTimeRef.current = Date.now();
+        } catch (e) { }
+        mediaRecorderRef.current = recorder;
+      }
     } catch (err) {
-      // If getUserMedia fails (e.g. denied), we fall back to raw recognition
-      console.warn('Audio setup failed, falling back to raw mic:', err);
+      console.warn('Audio setup failed:', err);
     }
   }, [_tickVolume]);
 
@@ -223,6 +322,7 @@ export default function ChatInput({
   const stopListening = useCallback(() => {
     isListeningRef.current = false;
     setIsListening(false);
+    _sliceAndTranscribe();
     _teardownAudio();
     if (recognitionRef.current) {
       try {
@@ -233,12 +333,11 @@ export default function ChatInput({
       } catch (e) { }
       recognitionRef.current = null;
     }
-  }, [_teardownAudio]);
+  }, [_sliceAndTranscribe, _teardownAudio]);
 
   // Start fresh listening session helper
   const startListening = useCallback(() => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition || isStreaming) return;
+    if (isStreaming) return;
 
     // Clean up any stale instance first
     if (recognitionRef.current) {
@@ -249,141 +348,111 @@ export default function ChatInput({
       recognitionRef.current = null;
     }
 
-    try {
-      const recognition = new SpeechRecognition();
-      recognition.continuous = true;
-      recognition.interimResults = true;
-      // en-US gives far better accuracy for technical terms (React, Redux, C#, etc.)
-      // than en-IN. The Indian accent model in Chrome/Edge is undertrained on tech vocab.
-      recognition.lang = 'en-US';
-      recognition.maxAlternatives = 3;   // Get top-3 guesses, pick best-confidence one
+    isListeningRef.current = true;
+    setIsListening(true);
 
-      // ---- SpeechGrammarList: hint the browser about expected vocabulary ----
-      // This tells the recognizer which words are likely — boosts accuracy for
-      // technical terms that would otherwise get mangled
+    // Set up the audio pipeline (MediaRecorder + Volume analyser)
+    _setupAudio();
+
+    // Optionally start Web Speech API for instant client-side preview if available
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
       try {
-        const SpeechGrammarList = window.SpeechGrammarList || window.webkitSpeechGrammarList;
-        if (SpeechGrammarList) {
-          const grammarList = new SpeechGrammarList();
-          const techWords = [
-            'React', 'Redux', 'Next.js', 'Vue.js', 'Angular', 'TypeScript', 'JavaScript',
-            'Node.js', 'Express', 'GraphQL', 'REST', 'API', 'JSON', 'HTML', 'CSS',
-            'C sharp', 'dot NET', 'ASP NET', 'Entity Framework', 'LINQ',
-            'Java', 'Spring Boot', 'Python', 'Django', 'Flask',
-            'MySQL', 'PostgreSQL', 'MongoDB', 'Redis', 'Docker', 'Kubernetes',
-            'Git', 'GitHub', 'algorithm', 'data structure', 'binary tree', 'linked list',
-            'hash map', 'Big O', 'LeetCode', 'HackerRank', 'array', 'string', 'pointer',
-            'recursion', 'dynamic programming', 'greedy', 'sorting', 'searching',
-            'optimize', 'complexity', 'index', 'query', 'transaction', 'deadlock'
-          ];
-          const jsgf = `#JSGF V1.0; grammar tech; public <tech> = ${techWords.join(' | ')};`;
-          grammarList.addFromString(jsgf, 1);
-          recognition.grammars = grammarList;
-        }
-      } catch (grammarErr) { }
+        const recognition = new SpeechRecognition();
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.lang = 'en-US';
+        recognition.maxAlternatives = 3;
 
-      isListeningRef.current = true;
-      setIsListening(true);
+        try {
+          const SpeechGrammarList = window.SpeechGrammarList || window.webkitSpeechGrammarList;
+          if (SpeechGrammarList) {
+            const grammarList = new SpeechGrammarList();
+            const techWords = [
+              'React', 'Redux', 'Next.js', 'Vue.js', 'Angular', 'TypeScript', 'JavaScript',
+              'Node.js', 'Express', 'GraphQL', 'REST', 'API', 'JSON', 'HTML', 'CSS',
+              'C sharp', 'dot NET', 'ASP NET', 'Entity Framework', 'LINQ',
+              'Java', 'Spring Boot', 'Python', 'Django', 'Flask',
+              'MySQL', 'PostgreSQL', 'MongoDB', 'Redis', 'Docker', 'Kubernetes',
+              'Git', 'GitHub', 'algorithm', 'data structure', 'binary tree', 'linked list',
+              'hash map', 'Big O', 'LeetCode', 'HackerRank', 'array', 'string', 'pointer',
+              'recursion', 'dynamic programming', 'greedy', 'sorting', 'searching',
+              'optimize', 'complexity', 'index', 'query', 'transaction', 'deadlock'
+            ];
+            const jsgf = `#JSGF V1.0; grammar tech; public <tech> = ${techWords.join(' | ')};`;
+            grammarList.addFromString(jsgf, 1);
+            recognition.grammars = grammarList;
+          }
+        } catch (grammarErr) { }
 
-      // Set up the audio gain pipeline in parallel (non-blocking)
-      _setupAudio();
+        recognition.onstart = () => {
+          setIsListening(true);
+        };
 
-      recognition.onstart = () => {
-        setIsListening(true);
-      };
+        recognition.onresult = (event) => {
+          let interim = '';
+          let newlyFinal = '';
 
-      recognition.onresult = (event) => {
-        let interim = '';
-        let newlyFinal = '';
+          for (let i = event.resultIndex; i < event.results.length; ++i) {
+            const result = event.results[i];
+            let bestTranscript = result[0].transcript;
+            let bestConfidence = result[0].confidence ?? 0;
+            for (let j = 1; j < result.length; j++) {
+              if ((result[j].confidence ?? 0) > bestConfidence) {
+                bestConfidence = result[j].confidence;
+                bestTranscript = result[j].transcript;
+              }
+            }
 
-        for (let i = event.resultIndex; i < event.results.length; ++i) {
-          const result = event.results[i];
-
-          // Pick the alternative with highest confidence (not just [0])
-          let bestTranscript = result[0].transcript;
-          let bestConfidence = result[0].confidence ?? 0;
-          for (let j = 1; j < result.length; j++) {
-            if ((result[j].confidence ?? 0) > bestConfidence) {
-              bestConfidence = result[j].confidence;
-              bestTranscript = result[j].transcript;
+            if (result.isFinal) {
+              newlyFinal += applyCorrections(bestTranscript) + ' ';
+            } else {
+              interim += bestTranscript;
             }
           }
 
-          if (result.isFinal) {
-            // Apply tech corrections on final (stable) transcript only
-            newlyFinal += applyCorrections(bestTranscript) + ' ';
-          } else {
-            // Show raw interim text immediately for responsiveness,
-            // corrections will apply when it goes final
-            interim += bestTranscript;
+          if (newlyFinal) {
+            finalTranscriptRef.current += newlyFinal;
           }
-        }
 
-        if (newlyFinal) {
-          finalTranscriptRef.current += newlyFinal;
-        }
-
-        const fullSpokenText = (finalTranscriptRef.current + interim).trim();
-        if (fullSpokenText) {
-          setText(fullSpokenText);
-          if (textareaRef.current) {
-            textareaRef.current.style.height = 'auto';
-            textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 140)}px`;
+          const fullSpokenText = (finalTranscriptRef.current + interim).trim();
+          if (fullSpokenText) {
+            setText(fullSpokenText);
+            if (textareaRef.current) {
+              textareaRef.current.style.height = 'auto';
+              textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 140)}px`;
+            }
           }
-        }
-      };
+        };
 
-      recognition.onerror = (event) => {
-        // 'no-speech' = silence timeout, not a real error — just restart quietly
-        if (event.error === 'no-speech') return;
-        // 'audio-capture' = mic disconnect or hardware contention — try to restart
-        if (event.error === 'audio-capture') {
-          if (isListeningRef.current) {
-            setTimeout(() => { if (isListeningRef.current) startListening(); }, 800);
-          }
-          return;
-        }
-        // 'not-allowed' or 'service-not-allowed':
-        // If permission was pending or needs explicit user gesture / stream request,
-        // retry once via getUserMedia before terminating
-        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-          if (isListeningRef.current) {
-            navigator.mediaDevices?.getUserMedia({ audio: true })
-              .then(() => {
-                if (isListeningRef.current) {
-                  setTimeout(() => { if (isListeningRef.current) startListening(); }, 400);
-                }
-              })
-              .catch(() => {
-                stopListening();
-              });
+        recognition.onerror = (event) => {
+          // If browser speech recognition fails (e.g. service-not-allowed in WebView2),
+          // DO NOT stop listening! MediaRecorder + Gemini handles the transcription seamlessly.
+          if (event.error === 'service-not-allowed' || event.error === 'not-allowed') {
+            console.log('Browser SpeechRecognition unavailable in this container. Using Gemini AI audio transcription.');
             return;
           }
-          stopListening();
-          return;
-        }
-        console.warn('Speech recognition error:', event.error);
-      };
+          if (event.error === 'no-speech') return;
+          console.warn('Speech recognition notice:', event.error);
+        };
 
-      recognition.onend = () => {
-        // If still in listening mode, restart a fresh instance after a tiny gap
-        // Using setTimeout avoids the recursive-closure re-render bug
-        if (isListeningRef.current) {
-          setTimeout(() => {
-            if (isListeningRef.current) startListening();
-          }, 150);
-        } else {
-          setIsListening(false);
-        }
-      };
+        recognition.onend = () => {
+          // If browser recognition ends but listening is still active,
+          // it is safe to keep listening via MediaRecorder
+          if (!isListeningRef.current) {
+            setIsListening(false);
+          }
+        };
 
-      recognitionRef.current = recognition;
-      recognition.start();
-    } catch (err) {
-      console.warn('Failed to start speech recognition:', err);
-      stopListening();
+        recognitionRef.current = recognition;
+        try {
+          recognition.start();
+        } catch (e) { }
+      } catch (err) {
+        console.warn('SpeechRecognition initialization notice:', err);
+      }
     }
-  }, [text, isStreaming, stopListening, _setupAudio]);
+  }, [isStreaming, _setupAudio, _sliceAndTranscribe]);
 
   // Toggle Listening
   const toggleListening = useCallback(() => {
