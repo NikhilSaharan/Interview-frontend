@@ -884,15 +884,100 @@
     }
 
     // =========================================================================
-    // Microphone Voice Input (Fresh Instance Pattern)
+    // Microphone Voice Input (MediaRecorder + Gemini AI Flash STT with VAD)
     // =========================================================================
-    async function startListening() {
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRecognition) {
-        showError('Speech recognition is not supported in this browser.');
-        return;
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let audioContext = null;
+    let analyserNode = null;
+    let animFrameId = null;
+    let lastSpeechTime = Date.now();
+    let hasSpeechSinceLastChunk = false;
+    let recordingStartTime = Date.now();
+    let isTranscribing = false;
+
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const res = reader.result;
+          if (typeof res === 'string') {
+            resolve(res.split(',')[1] || '');
+          } else {
+            resolve('');
+          }
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    async function transcribeAudioBlob(blob) {
+      if (!blob || blob.size < 1000) return;
+      try {
+        isTranscribing = true;
+        chatInput.placeholder = '🎙️ Transcribing with Gemini...';
+        const base64 = await blobToBase64(blob);
+        if (!base64) return;
+
+        const mime = blob.type || 'audio/webm';
+        const resp = await fetch(`${API}/transcribe`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ base64_audio: base64, mime_type: mime })
+        });
+
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data && data.text && data.text.trim()) {
+            const transcript = data.text.trim();
+            chatInput.value = chatInput.value ? (chatInput.value + ' ' + transcript) : transcript;
+          }
+        }
+      } catch (err) {
+        console.warn('Transcription error:', err);
+      } finally {
+        isTranscribing = false;
+        if (isListening) {
+          chatInput.placeholder = '🎙️ Listening... speak clearly';
+        }
+      }
+    }
+
+    function sliceAndTranscribe() {
+      hasSpeechSinceLastChunk = false;
+      lastSpeechTime = Date.now();
+      recordingStartTime = Date.now();
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        try {
+          mediaRecorder.stop();
+        } catch (e) {}
+      }
+    }
+
+    function tickVolume() {
+      if (!analyserNode || !isListening) return;
+      const data = new Uint8Array(analyserNode.frequencyBinCount);
+      analyserNode.getByteFrequencyData(data);
+      const avg = data.reduce((s, v) => s + v, 0) / data.length;
+
+      // Voice activity detection
+      if (avg > 12) {
+        lastSpeechTime = Date.now();
+        hasSpeechSinceLastChunk = true;
+      } else if (hasSpeechSinceLastChunk && (Date.now() - lastSpeechTime > 1200)) {
+        // User spoke and paused for > 1.2s -> transcribe this thought
+        sliceAndTranscribe();
+      } else if (hasSpeechSinceLastChunk && (Date.now() - recordingStartTime > 6000)) {
+        // Continuous speech for > 6s -> slice chunk
+        sliceAndTranscribe();
       }
 
+      animFrameId = requestAnimationFrame(tickVolume);
+    }
+
+    async function startListening() {
+      if (isListening) return;
       try {
         audioStream = await navigator.mediaDevices.getUserMedia({
           audio: {
@@ -902,39 +987,110 @@
           }
         });
 
-        recognition = new SpeechRecognition();
-        recognition.continuous = true;
-        recognition.interimResults = true;
-        recognition.lang = 'en-US';
+        isListening = true;
+        micBtn.classList.add('active');
+        chatInput.placeholder = '🎙️ Listening... speak clearly';
 
-        recognition.onstart = () => {
-          isListening = true;
-          micBtn.classList.add('active');
-          chatInput.placeholder = '🎙️ Listening... speak clearly';
-        };
+        // 1. Setup Web Audio API Analyser for Voice Activity Detection
+        try {
+          audioContext = new (window.AudioContext || window.webkitAudioContext)();
+          const source = audioContext.createMediaStreamSource(audioStream);
+          const gain = audioContext.createGain();
+          gain.gain.value = 2.0;
+          analyserNode = audioContext.createAnalyser();
+          analyserNode.fftSize = 256;
+          source.connect(gain);
+          gain.connect(analyserNode);
+          tickVolume();
+        } catch (e) {
+          console.warn('AudioContext setup warning:', e);
+        }
 
-        recognition.onresult = (event) => {
-          let interim = '';
-          for (let i = event.resultIndex; i < event.results.length; ++i) {
-            if (event.results[i].isFinal) {
-              finalTranscript += event.results[i][0].transcript + ' ';
-            } else {
-              interim += event.results[i][0].transcript;
-            }
+        // 2. Setup MediaRecorder for Gemini STT
+        let mimeType = 'audio/webm';
+        if (typeof MediaRecorder !== 'undefined') {
+          if (!MediaRecorder.isTypeSupported('audio/webm')) {
+            if (MediaRecorder.isTypeSupported('audio/mp4')) mimeType = 'audio/mp4';
+            else if (MediaRecorder.isTypeSupported('audio/ogg')) mimeType = 'audio/ogg';
+            else mimeType = '';
           }
-          chatInput.value = (finalTranscript + interim).trim();
-        };
 
-        recognition.onerror = (e) => {
-          console.warn('Speech recognition error:', e.error);
-          stopListening();
-        };
+          mediaRecorder = mimeType
+            ? new MediaRecorder(audioStream, { mimeType })
+            : new MediaRecorder(audioStream);
 
-        recognition.onend = () => {
-          if (isListening) stopListening();
-        };
+          audioChunks = [];
+          mediaRecorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) {
+              audioChunks.push(e.data);
+            }
+          };
 
-        recognition.start();
+          mediaRecorder.onstop = () => {
+            const chunks = [...audioChunks];
+            audioChunks = [];
+            const mime = mediaRecorder.mimeType || mimeType || 'audio/webm';
+            const blob = new Blob(chunks, { type: mime });
+
+            // If still listening, immediately start recording the next slice
+            if (isListening && audioStream && audioStream.active) {
+              try {
+                mediaRecorder.start();
+                recordingStartTime = Date.now();
+                lastSpeechTime = Date.now();
+              } catch (e) {}
+            }
+
+            if (blob.size >= 1000) {
+              transcribeAudioBlob(blob);
+            }
+          };
+
+          mediaRecorder.start();
+          recordingStartTime = Date.now();
+          lastSpeechTime = Date.now();
+        }
+
+        // 3. WebSpeech API for instant live interim text (if supported in browser)
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SpeechRecognition) {
+          try {
+            recognition = new SpeechRecognition();
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            recognition.lang = 'en-US';
+
+            recognition.onresult = (event) => {
+              let interim = '';
+              for (let i = event.resultIndex; i < event.results.length; ++i) {
+                if (event.results[i].isFinal) {
+                  finalTranscript += event.results[i][0].transcript + ' ';
+                } else {
+                  interim += event.results[i][0].transcript;
+                }
+              }
+              if (finalTranscript || interim) {
+                chatInput.value = (finalTranscript + interim).trim();
+              }
+            };
+
+            // CRITICAL: In WebView2, SpeechRecognition errors out — DO NOT stop listening!
+            recognition.onerror = (e) => {
+              console.warn('SpeechRecognition non-fatal error:', e.error);
+            };
+
+            recognition.onend = () => {
+              // Do NOT turn off mic automatically
+              if (isListening && recognition) {
+                try { recognition.start(); } catch (e) {}
+              }
+            };
+
+            recognition.start();
+          } catch (e) {
+            console.warn('SpeechRecognition start skipped:', e);
+          }
+        }
       } catch (err) {
         console.error('Microphone access failed:', err);
         showError('Microphone error: ' + err.message);
@@ -947,14 +1103,34 @@
       micBtn.classList.remove('active');
       chatInput.placeholder = 'Ask follow-up (dry-run, optimize)...';
 
+      if (animFrameId) {
+        cancelAnimationFrame(animFrameId);
+        animFrameId = null;
+      }
+
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        try { mediaRecorder.stop(); } catch (e) {}
+      }
+
+      if (audioContext && audioContext.state !== 'closed') {
+        try { audioContext.close(); } catch (e) {}
+        audioContext = null;
+      }
+
       if (recognition) {
-        try { recognition.stop(); } catch (e) { }
+        try {
+          recognition.onend = null;
+          recognition.onerror = null;
+          recognition.stop();
+        } catch (e) {}
         recognition = null;
       }
+
       if (audioStream) {
         audioStream.getTracks().forEach(t => t.stop());
         audioStream = null;
       }
+
       finalTranscript = '';
     }
 
