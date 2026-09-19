@@ -26,6 +26,7 @@ export default function ChatView({
 
   const cleanMathNotation = (text) => {
     if (!text) return '';
+    if (!text.includes('\\')) return text;
     return text
       .replace(/\$\\rightarrow\$/g, '→')
       .replace(/\\rightarrow/g, '→')
@@ -63,7 +64,7 @@ export default function ChatView({
 
     if (!inline && (match || codeString.includes('\n') || codeString.length > 40)) {
       const lang = match ? match[1] : (selectedLanguage?.toLowerCase() || 'code');
-      const blockId = node?.position?.start?.line || Math.random();
+      const blockId = node?.position?.start?.line ?? 'code_block';
 
       return (
         <div className="relative my-4 rounded-xl overflow-hidden border border-slate-800 bg-[#0a0e17] shadow-xl group">

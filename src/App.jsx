@@ -20,6 +20,72 @@ import {
 } from './services/screen.service';
 import confetti from 'canvas-confetti';
 
+/**
+ * Adaptive Smooth Streamer that eliminates bursty network chunk pauses.
+ * Smoothly interpolates incoming text batches at 60 FPS, bridging the 2-4 second gaps.
+ */
+function createSmoothStreamer(onUpdate, onComplete) {
+  let buffer = '';
+  let displayed = '';
+  let isDone = false;
+  let animId = null;
+
+  function tick() {
+    const remaining = buffer.length - displayed.length;
+
+    if (remaining <= 0) {
+      if (isDone) {
+        onUpdate(displayed);
+        onComplete(displayed);
+        animId = null;
+        return;
+      }
+      animId = null;
+      return;
+    }
+
+    let step = 1;
+    if (remaining > 300) {
+      step = Math.ceil(remaining / 8);
+    } else if (remaining > 100) {
+      step = Math.ceil(remaining / 14);
+    } else if (remaining > 30) {
+      step = 3;
+    } else if (remaining > 10) {
+      step = 2;
+    } else {
+      step = 1;
+    }
+
+    const nextLen = Math.min(buffer.length, displayed.length + step);
+    displayed = buffer.slice(0, nextLen);
+    onUpdate(displayed);
+
+    animId = requestAnimationFrame(tick);
+  }
+
+  return {
+    append(chunk) {
+      buffer += chunk;
+      if (!animId) {
+        animId = requestAnimationFrame(tick);
+      }
+    },
+    complete() {
+      isDone = true;
+      if (!animId) {
+        animId = requestAnimationFrame(tick);
+      }
+    },
+    abort() {
+      if (animId) {
+        cancelAnimationFrame(animId);
+        animId = null;
+      }
+    }
+  };
+}
+
 export default function App() {
   const [selectedLanguage, setSelectedLanguage] = useState(() => {
     return localStorage.getItem('nijex_lang') || localStorage.getItem('dsa_mentor_lang') || 'C++';
@@ -39,6 +105,7 @@ export default function App() {
   });
 
   const abortControllerRef = useRef(null);
+  const activeStreamerRef = useRef(null);
 
   // Check URL changes for #admin or ?admin
   useEffect(() => {
@@ -152,6 +219,7 @@ export default function App() {
    */
   const handleNewSession = () => {
     if (abortControllerRef.current) abortControllerRef.current.abort();
+    if (activeStreamerRef.current) activeStreamerRef.current.abort();
     setCurrentSessionId(null);
     setMessages([]);
     setStreamingContent('');
@@ -165,6 +233,7 @@ export default function App() {
   const handleSelectSession = async (sessionId) => {
     try {
       if (abortControllerRef.current) abortControllerRef.current.abort();
+      if (activeStreamerRef.current) activeStreamerRef.current.abort();
       const details = await fetchSessionDetails(sessionId);
       if (details) {
         setCurrentSessionId(details.sessionId);
@@ -217,7 +286,26 @@ export default function App() {
       if (abortControllerRef.current) abortControllerRef.current.abort();
       abortControllerRef.current = new AbortController();
 
-      let accumulatedText = '';
+      if (activeStreamerRef.current) activeStreamerRef.current.abort();
+      activeStreamerRef.current = createSmoothStreamer(
+        (displayed) => setStreamingContent(displayed),
+        (finalText) => {
+          setIsStreaming(false);
+          setMessages((prev) => [
+            ...prev,
+            {
+              role: 'model',
+              text: finalText,
+              timestamp: new Date().toISOString()
+            }
+          ]);
+          setStreamingContent('');
+          loadHealthAndSessions();
+          try {
+            confetti({ particleCount: 30, spread: 50, origin: { y: 0.7 } });
+          } catch (e) {}
+        }
+      );
 
       await streamAnalyzeProblem({
         targetLanguage: selectedLanguage,
@@ -228,29 +316,14 @@ export default function App() {
             setCurrentSessionId(meta.sessionId);
           }
         },
-        onChunk: (chunk) => {
-          accumulatedText += chunk;
-          setStreamingContent(accumulatedText);
-        },
+        onChunk: (chunk) => activeStreamerRef.current?.append(chunk),
         onError: (err) => {
+          activeStreamerRef.current?.abort();
           setErrorMessage(err);
           setIsStreaming(false);
         },
         onDone: () => {
-          setIsStreaming(false);
-          setMessages((prev) => [
-            ...prev,
-            {
-              role: 'model',
-              text: accumulatedText,
-              timestamp: new Date().toISOString()
-            }
-          ]);
-          setStreamingContent('');
-          loadHealthAndSessions();
-          try {
-            confetti({ particleCount: 30, spread: 50, origin: { y: 0.7 } });
-          } catch (e) {}
+          activeStreamerRef.current?.complete();
         },
         signal: abortControllerRef.current.signal
       });
@@ -282,38 +355,42 @@ export default function App() {
     if (abortControllerRef.current) abortControllerRef.current.abort();
     abortControllerRef.current = new AbortController();
 
-    let accumulatedText = '';
+    if (activeStreamerRef.current) activeStreamerRef.current.abort();
+    activeStreamerRef.current = createSmoothStreamer(
+      (displayed) => setStreamingContent(displayed),
+      (finalText) => {
+        setIsStreaming(false);
+        setMessages((prev) => [
+          ...prev,
+          {
+            role: 'model',
+            text: finalText,
+            timestamp: new Date().toISOString()
+          }
+        ]);
+        setStreamingContent('');
+        loadHealthAndSessions();
+      }
+    );
 
     if (!currentSessionId && messages.length === 0) {
       // First message without screenshot
       await streamAnalyzeProblem({
         targetLanguage: selectedLanguage,
-        imageBase64: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAA=',
-        additionalInstructions: `User provided problem text or question directly: "${userText}". Solve this problem in ${selectedLanguage}.`,
+        imageBase64: null,
+        message: userText,
         sessionId: null,
         onInit: (meta) => {
           if (meta.sessionId) setCurrentSessionId(meta.sessionId);
         },
-        onChunk: (chunk) => {
-          accumulatedText += chunk;
-          setStreamingContent(accumulatedText);
-        },
+        onChunk: (chunk) => activeStreamerRef.current?.append(chunk),
         onError: (err) => {
+          activeStreamerRef.current?.abort();
           setErrorMessage(err);
           setIsStreaming(false);
         },
         onDone: () => {
-          setIsStreaming(false);
-          setMessages((prev) => [
-            ...prev,
-            {
-              role: 'model',
-              text: accumulatedText,
-              timestamp: new Date().toISOString()
-            }
-          ]);
-          setStreamingContent('');
-          loadHealthAndSessions();
+          activeStreamerRef.current?.complete();
         },
         signal: abortControllerRef.current.signal
       });
@@ -325,26 +402,19 @@ export default function App() {
       sessionId: currentSessionId,
       message: userText,
       targetLanguage: selectedLanguage,
-      onChunk: (chunk) => {
-        accumulatedText += chunk;
-        setStreamingContent(accumulatedText);
+      onInit: (meta) => {
+        if (meta.sessionId && !currentSessionId) {
+          setCurrentSessionId(meta.sessionId);
+        }
       },
+      onChunk: (chunk) => activeStreamerRef.current?.append(chunk),
       onError: (err) => {
+        activeStreamerRef.current?.abort();
         setErrorMessage(err);
         setIsStreaming(false);
       },
       onDone: () => {
-        setIsStreaming(false);
-        setMessages((prev) => [
-          ...prev,
-          {
-            role: 'model',
-            text: accumulatedText,
-            timestamp: new Date().toISOString()
-          }
-        ]);
-        setStreamingContent('');
-        loadHealthAndSessions();
+        activeStreamerRef.current?.complete();
       },
       signal: abortControllerRef.current.signal
     });

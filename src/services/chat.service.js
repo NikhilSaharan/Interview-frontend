@@ -95,6 +95,7 @@ export async function StreamChatFollowUp({
   sessionId,
   message,
   targetLanguage,
+  onInit,
   onChunk,
   onError,
   onDone,
@@ -131,16 +132,27 @@ export async function StreamChatFollowUp({
       const lines = buffer.split('\n');
       buffer = lines.pop() || '';
 
+      let currentEvent = 'message';
       for (const line of lines) {
         const trimmed = line.trim();
         if (!trimmed) continue;
 
-        if (trimmed.startsWith('data: ')) {
+        if (trimmed.startsWith('event: ')) {
+          currentEvent = trimmed.slice(7).trim();
+        } else if (trimmed.startsWith('data: ')) {
           const rawData = trimmed.slice(6).trim();
           try {
             const dataObj = JSON.parse(rawData);
-            if (dataObj.chunk && onChunk) {
-              onChunk(dataObj.chunk);
+            if (currentEvent === 'init') {
+              if (onInit) onInit(dataObj);
+            } else if (currentEvent === 'done') {
+              if (onDone) onDone();
+            } else if (currentEvent === 'error') {
+              if (onError) onError(dataObj.error || 'Unknown streaming error');
+            } else {
+              if (dataObj.chunk && onChunk) {
+                onChunk(dataObj.chunk);
+              }
             }
           } catch (e) {
             if (onChunk) onChunk(rawData);
@@ -152,7 +164,7 @@ export async function StreamChatFollowUp({
     if (onDone) onDone();
   } catch (err) {
     if (err.name === 'AbortError') {
-      console.log('Chat follow-up stream aborted.');
+      console.log('Stream aborted by user.');
     } else {
       if (onError) onError(err.message);
     }
