@@ -67,7 +67,6 @@ const TECH_CORRECTIONS = {
   'k8s': 'K8s',
   'api': 'API',
   'rest api': 'REST API',
-  'graphql': 'GraphQL',
   'git hub': 'GitHub',
   'github': 'GitHub',
   'git': 'Git',
@@ -104,17 +103,6 @@ const applyCorrections = (raw) => {
 // This hints the recognizer about expected vocabulary — improves accuracy
 // for domain-specific terms significantly
 // ---------------------------------------------------------------------------
-const TECH_GRAMMAR_WORDS = [
-  'React', 'Redux', 'Next.js', 'Vue.js', 'Angular', 'TypeScript', 'JavaScript',
-  'Node.js', 'Express', 'GraphQL', 'REST', 'API', 'JSON', 'HTML', 'CSS',
-  'C sharp', 'dot NET', 'ASP NET', 'Entity Framework', 'LINQ',
-  'Java', 'Spring Boot', 'Python', 'Django', 'Flask',
-  'MySQL', 'PostgreSQL', 'MongoDB', 'Redis', 'Docker', 'Kubernetes',
-  'Git', 'GitHub', 'algorithm', 'data structure', 'binary tree', 'linked list',
-  'hash map', 'Big O', 'LeetCode', 'HackerRank', 'array', 'string', 'pointer',
-  'recursion', 'dynamic programming', 'greedy', 'sorting', 'searching',
-  'optimize', 'complexity', 'index', 'query', 'transaction', 'deadlock',
-];
 
 const SUGGESTIONS = [
   { label: 'Dry-run with example input', text: 'Please dry-run this solution step-by-step with a sample input trace table.' },
@@ -185,6 +173,10 @@ export default function ChatInput({
   // This is what fixes low-volume speech. The browser's speech recognizer
   // receives the boosted signal, not the raw quiet microphone stream.
   const _setupAudio = useCallback(async () => {
+    // If audio pipeline is already active and running, don't re-acquire
+    if (mediaStreamRef.current && mediaStreamRef.current.active) {
+      return;
+    }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: {
@@ -267,17 +259,29 @@ export default function ChatInput({
       recognition.maxAlternatives = 3;   // Get top-3 guesses, pick best-confidence one
 
       // ---- SpeechGrammarList: hint the browser about expected vocabulary ----
-      // This tells the recognizer which words are likely â€” boosts accuracy for
+      // This tells the recognizer which words are likely — boosts accuracy for
       // technical terms that would otherwise get mangled
       try {
         const SpeechGrammarList = window.SpeechGrammarList || window.webkitSpeechGrammarList;
         if (SpeechGrammarList) {
           const grammarList = new SpeechGrammarList();
-          const jsgf = #JSGF V1.0; grammar tech; public < tech > =;;
+          const techWords = [
+            'React', 'Redux', 'Next.js', 'Vue.js', 'Angular', 'TypeScript', 'JavaScript',
+            'Node.js', 'Express', 'GraphQL', 'REST', 'API', 'JSON', 'HTML', 'CSS',
+            'C sharp', 'dot NET', 'ASP NET', 'Entity Framework', 'LINQ',
+            'Java', 'Spring Boot', 'Python', 'Django', 'Flask',
+            'MySQL', 'PostgreSQL', 'MongoDB', 'Redis', 'Docker', 'Kubernetes',
+            'Git', 'GitHub', 'algorithm', 'data structure', 'binary tree', 'linked list',
+            'hash map', 'Big O', 'LeetCode', 'HackerRank', 'array', 'string', 'pointer',
+            'recursion', 'dynamic programming', 'greedy', 'sorting', 'searching',
+            'optimize', 'complexity', 'index', 'query', 'transaction', 'deadlock'
+          ];
+          const jsgf = `#JSGF V1.0; grammar tech; public <tech> = ${techWords.join(' | ')};`;
           grammarList.addFromString(jsgf, 1);
           recognition.grammars = grammarList;
         }
       } catch (grammarErr) { }
+
       isListeningRef.current = true;
       setIsListening(true);
 
@@ -330,17 +334,31 @@ export default function ChatInput({
       };
 
       recognition.onerror = (event) => {
-        // 'no-speech' = silence timeout, not a real error â€” just restart quietly
+        // 'no-speech' = silence timeout, not a real error — just restart quietly
         if (event.error === 'no-speech') return;
-        // 'audio-capture' = mic disconnect â€” try to restart
+        // 'audio-capture' = mic disconnect or hardware contention — try to restart
         if (event.error === 'audio-capture') {
           if (isListeningRef.current) {
             setTimeout(() => { if (isListeningRef.current) startListening(); }, 800);
           }
           return;
         }
-        // Fatal errors: stop completely
+        // 'not-allowed' or 'service-not-allowed':
+        // If permission was pending or needs explicit user gesture / stream request,
+        // retry once via getUserMedia before terminating
         if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+          if (isListeningRef.current) {
+            navigator.mediaDevices?.getUserMedia({ audio: true })
+              .then(() => {
+                if (isListeningRef.current) {
+                  setTimeout(() => { if (isListeningRef.current) startListening(); }, 400);
+                }
+              })
+              .catch(() => {
+                stopListening();
+              });
+            return;
+          }
           stopListening();
           return;
         }
