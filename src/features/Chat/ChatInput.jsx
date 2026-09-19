@@ -1,9 +1,9 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { 
-  Send, 
-  Camera, 
-  Sparkles, 
-  Mic, 
+import {
+  Send,
+  Camera,
+  Sparkles,
+  Mic,
   Radio
 } from 'lucide-react';
 
@@ -123,12 +123,12 @@ const SUGGESTIONS = [
   { label: 'Brute vs Optimal', text: 'Compare the brute force approach vs this optimal approach with Big-O comparisons.' }
 ];
 
-export default function ChatInput({ 
-  onSendMessage, 
-  onSnapScreen, 
-  isStreaming, 
-  selectedLanguage, 
-  hasMessages 
+export default function ChatInput({
+  onSendMessage,
+  onSnapScreen,
+  isStreaming,
+  selectedLanguage,
+  hasMessages
 }) {
   const [text, setText] = useState('');
   const [isListening, setIsListening] = useState(false);
@@ -172,16 +172,16 @@ export default function ChatInput({
       mediaStreamRef.current.getTracks().forEach(t => t.stop());
       mediaStreamRef.current = null;
     }
-    if (gainNodeRef.current) { try { gainNodeRef.current.disconnect(); } catch(e){} gainNodeRef.current = null; }
-    if (analyserRef.current) { try { analyserRef.current.disconnect(); } catch(e){} analyserRef.current = null; }
+    if (gainNodeRef.current) { try { gainNodeRef.current.disconnect(); } catch (e) { } gainNodeRef.current = null; }
+    if (analyserRef.current) { try { analyserRef.current.disconnect(); } catch (e) { } analyserRef.current = null; }
     if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
-      try { audioContextRef.current.close(); } catch(e){}
+      try { audioContextRef.current.close(); } catch (e) { }
       audioContextRef.current = null;
     }
     setVolumeLevel(0);
   }, []);
 
-  // --- Set up Web Audio API: mic → gain boost → destination ---
+  // --- Set up Web Audio API: mic â†’ gain boost â†’ destination ---
   // This is what fixes low-volume speech. The browser's speech recognizer
   // receives the boosted signal, not the raw quiet microphone stream.
   const _setupAudio = useCallback(async () => {
@@ -197,7 +197,7 @@ export default function ChatInput({
       });
       mediaStreamRef.current = stream;
 
-      const ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
       audioContextRef.current = ctx;
 
       const source = ctx.createMediaStreamSource(stream);
@@ -217,7 +217,8 @@ export default function ChatInput({
       // The boosted stream feeds back to the same MediaStream the browser uses internally
       source.connect(gain);
       gain.connect(analyser);
-      analyser.connect(ctx.destination);
+      // Note: do NOT connect to ctx.destination to avoid speaker feedback/echo
+
 
       _tickVolume();
     } catch (err) {
@@ -237,7 +238,7 @@ export default function ChatInput({
         recognitionRef.current.onerror = null;
         recognitionRef.current.onresult = null;
         recognitionRef.current.abort();
-      } catch (e) {}
+      } catch (e) { }
       recognitionRef.current = null;
     }
   }, [_teardownAudio]);
@@ -252,7 +253,7 @@ export default function ChatInput({
       try {
         recognitionRef.current.onend = null;
         recognitionRef.current.abort();
-      } catch(e) {}
+      } catch (e) { }
       recognitionRef.current = null;
     }
 
@@ -266,17 +267,17 @@ export default function ChatInput({
       recognition.maxAlternatives = 3;   // Get top-3 guesses, pick best-confidence one
 
       // ---- SpeechGrammarList: hint the browser about expected vocabulary ----
-      // This tells the recognizer which words are likely — boosts accuracy for
+      // This tells the recognizer which words are likely â€” boosts accuracy for
       // technical terms that would otherwise get mangled
-      const SpeechGrammarList = window.SpeechGrammarList || window.webkitSpeechGrammarList;
-      if (SpeechGrammarList) {
-        const grammarList = new SpeechGrammarList();
-        const jsgf = `#JSGF V1.0; grammar tech; public <tech> = ${TECH_GRAMMAR_WORDS.join(' | ')};`;
-        grammarList.addFromString(jsgf, 1);
-        recognition.grammars = grammarList;
-      }
-
-      finalTranscriptRef.current = text ? text + ' ' : '';
+      try {
+        const SpeechGrammarList = window.SpeechGrammarList || window.webkitSpeechGrammarList;
+        if (SpeechGrammarList) {
+          const grammarList = new SpeechGrammarList();
+          const jsgf = #JSGF V1.0; grammar tech; public < tech > =;;
+          grammarList.addFromString(jsgf, 1);
+          recognition.grammars = grammarList;
+        }
+      } catch (grammarErr) { }
       isListeningRef.current = true;
       setIsListening(true);
 
@@ -329,9 +330,9 @@ export default function ChatInput({
       };
 
       recognition.onerror = (event) => {
-        // 'no-speech' = silence timeout, not a real error — just restart quietly
+        // 'no-speech' = silence timeout, not a real error â€” just restart quietly
         if (event.error === 'no-speech') return;
-        // 'audio-capture' = mic disconnect — try to restart
+        // 'audio-capture' = mic disconnect â€” try to restart
         if (event.error === 'audio-capture') {
           if (isListeningRef.current) {
             setTimeout(() => { if (isListeningRef.current) startListening(); }, 800);
@@ -435,7 +436,7 @@ export default function ChatInput({
   return (
     <div className="p-4 border-t border-slate-800/80 bg-slate-950/80 backdrop-blur-xl flex-shrink-0">
       <div className="max-w-4xl mx-auto flex flex-col gap-2.5">
-        
+
         {/* Quick Suggestion Chips */}
         {hasMessages && !isStreaming && (
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs no-scrollbar">
@@ -453,13 +454,12 @@ export default function ChatInput({
         )}
 
         {/* Input Bar */}
-        <form 
+        <form
           onSubmit={handleSubmit}
-          className={`relative flex items-end gap-2 p-2 rounded-2xl bg-slate-900 border transition-all shadow-xl shadow-black/40 ${
-            isListening 
-              ? 'border-rose-500/80 ring-2 ring-rose-500/30 bg-rose-950/20' 
+          className={`relative flex items-end gap-2 p-2 rounded-2xl bg-slate-900 border transition-all shadow-xl shadow-black/40 ${isListening
+              ? 'border-rose-500/80 ring-2 ring-rose-500/30 bg-rose-950/20'
               : 'border-slate-700/70 focus-within:border-indigo-500 focus-within:ring-1 focus-within:ring-indigo-500'
-          }`}
+            }`}
         >
           {/* Instant Snap Screen Button */}
           <button
@@ -478,12 +478,11 @@ export default function ChatInput({
               type="button"
               onClick={toggleListening}
               disabled={isStreaming}
-              className={`p-2 rounded-xl transition-all flex-shrink-0 border flex items-center justify-center ${
-                isListening
+              className={`p-2 rounded-xl transition-all flex-shrink-0 border flex items-center justify-center ${isListening
                   ? 'bg-rose-600 text-white border-rose-400 animate-pulse shadow-lg shadow-rose-600/50 ring-2 ring-rose-400/50'
                   : 'bg-slate-800 hover:bg-slate-700/80 text-slate-300 border-slate-700/80 hover:text-white'
-              }`}
-              title={isListening ? "Listening active — Click to Stop (Ctrl + M)" : "Click to Start Voice Input (Ctrl + M)"}
+                }`}
+              title={isListening ? "Listening active â€” Click to Stop (Ctrl + M)" : "Click to Start Voice Input (Ctrl + M)"}
             >
               {isListening ? (
                 <div className="flex items-center gap-1.5 px-1">
@@ -504,8 +503,8 @@ export default function ChatInput({
             onChange={handleInput}
             onKeyDown={handleKeyDown}
             placeholder={
-              isListening 
-                ? "🎙️ Listening... Speak your question naturally (Capturing live speech)" 
+              isListening
+                ? "ðŸŽ™ï¸ Listening... Speak your question naturally (Capturing live speech)"
                 : `Ask mentor about ${selectedLanguage} solution, dry-run, or optimization...`
             }
             disabled={isStreaming}
@@ -529,7 +528,7 @@ export default function ChatInput({
               <span className="flex items-center gap-1.5 text-rose-400 font-semibold">
                 <Radio className="w-3 h-3 text-rose-400 animate-pulse" />
                 <span>Listening</span>
-                {/* Live volume bar — shows whether mic is actually picking up sound */}
+                {/* Live volume bar â€” shows whether mic is actually picking up sound */}
                 <span className="flex items-end gap-[2px] h-3">
                   {[0.25, 0.5, 0.75, 1.0].map((threshold, i) => (
                     <span
@@ -538,8 +537,8 @@ export default function ChatInput({
                       style={{
                         height: `${(i + 1) * 3}px`,
                         backgroundColor: volumeLevel >= threshold
-                          ? '#f87171'   // rose-400 — active bar
-                          : '#3f3f46',  // zinc-700 — inactive bar
+                          ? '#f87171'   // rose-400 â€” active bar
+                          : '#3f3f46',  // zinc-700 â€” inactive bar
                       }}
                     />
                   ))}
@@ -557,3 +556,4 @@ export default function ChatInput({
     </div>
   );
 }
+
