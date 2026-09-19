@@ -978,6 +978,55 @@
 
     async function startListening() {
       if (isListening) return;
+
+      const isDesktopNative = typeof window !== 'undefined' && !!window.__IS_NATIVE_DESKTOP_EXE__;
+
+      isListening = true;
+      micBtn.classList.add('active');
+      chatInput.placeholder = '🎙️ Listening... speak clearly';
+      finalTranscript = chatInput.value ? (chatInput.value.trim() + ' ') : '';
+
+      // If running inside desktop EXE, use Native Windows Speech Engine (0ms latency, word-by-word streaming)
+      if (isDesktopNative) {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SpeechRecognition) {
+          try {
+            recognition = new SpeechRecognition();
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            recognition.lang = 'en-US';
+
+            recognition.onresult = (event) => {
+              let interim = '';
+              for (let i = event.resultIndex; i < event.results.length; ++i) {
+                if (event.results[i].isFinal) {
+                  finalTranscript += event.results[i][0].transcript + ' ';
+                } else {
+                  interim += event.results[i][0].transcript;
+                }
+              }
+              chatInput.value = (finalTranscript + interim).trim();
+            };
+
+            recognition.onerror = (e) => {
+              console.warn('Native speech recognition warning:', e);
+            };
+
+            recognition.onend = () => {
+              if (isListening && recognition) {
+                try { recognition.start(); } catch (e) {}
+              }
+            };
+
+            recognition.start();
+          } catch (err) {
+            console.error('Failed to start native speech:', err);
+          }
+        }
+        return;
+      }
+
+      // Otherwise in standard web browser, use MediaRecorder + Gemini STT
       try {
         audioStream = await navigator.mediaDevices.getUserMedia({
           audio: {
@@ -986,10 +1035,6 @@
             autoGainControl: true
           }
         });
-
-        isListening = true;
-        micBtn.classList.add('active');
-        chatInput.placeholder = '🎙️ Listening... speak clearly';
 
         // 1. Setup Web Audio API Analyser for Voice Activity Detection
         try {
@@ -1050,47 +1095,6 @@
           recordingStartTime = Date.now();
           lastSpeechTime = Date.now();
         }
-
-        // 3. WebSpeech API for instant live interim text (if supported in browser)
-        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (SpeechRecognition) {
-          try {
-            recognition = new SpeechRecognition();
-            recognition.continuous = true;
-            recognition.interimResults = true;
-            recognition.lang = 'en-US';
-
-            recognition.onresult = (event) => {
-              let interim = '';
-              for (let i = event.resultIndex; i < event.results.length; ++i) {
-                if (event.results[i].isFinal) {
-                  finalTranscript += event.results[i][0].transcript + ' ';
-                } else {
-                  interim += event.results[i][0].transcript;
-                }
-              }
-              if (finalTranscript || interim) {
-                chatInput.value = (finalTranscript + interim).trim();
-              }
-            };
-
-            // CRITICAL: In WebView2, SpeechRecognition errors out — DO NOT stop listening!
-            recognition.onerror = (e) => {
-              console.warn('SpeechRecognition non-fatal error:', e.error);
-            };
-
-            recognition.onend = () => {
-              // Do NOT turn off mic automatically
-              if (isListening && recognition) {
-                try { recognition.start(); } catch (e) {}
-              }
-            };
-
-            recognition.start();
-          } catch (e) {
-            console.warn('SpeechRecognition start skipped:', e);
-          }
-        }
       } catch (err) {
         console.error('Microphone access failed:', err);
         showError('Microphone error: ' + err.message);
@@ -1102,6 +1106,15 @@
       isListening = false;
       micBtn.classList.remove('active');
       chatInput.placeholder = 'Ask follow-up (dry-run, optimize)...';
+
+      if (recognition) {
+        try {
+          recognition.onend = null;
+          recognition.onerror = null;
+          recognition.stop();
+        } catch (e) {}
+        recognition = null;
+      }
 
       if (animFrameId) {
         cancelAnimationFrame(animFrameId);
@@ -1115,15 +1128,6 @@
       if (audioContext && audioContext.state !== 'closed') {
         try { audioContext.close(); } catch (e) {}
         audioContext = null;
-      }
-
-      if (recognition) {
-        try {
-          recognition.onend = null;
-          recognition.onerror = null;
-          recognition.stop();
-        } catch (e) {}
-        recognition = null;
       }
 
       if (audioStream) {
