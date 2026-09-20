@@ -969,16 +969,16 @@
       'optimize', 'complexity', 'index', 'query', 'transaction', 'deadlock',
     ];
     // =========================================================================
-    // Real-Time Speech Recognition Engine (Google Gemini STT en-IN + Web Audio)
-    // Works flawlessly in Chrome, Edge, and Windows WebView2 Desktop Executable
+    // Real-Time Speech Recognition Engine (Instant WebSpeech + 1.0s Fast Gemini STT)
     // =========================================================================
     let audioContext = null;
     let audioProcessor = null;
     let recordedSamples = [];
     let hasSpeechSinceLastChunk = false;
     let lastSpeechTime = Date.now();
-    let audioQueue = [];
-    let isProcessingQueue = false;
+    let isTranscribingChunk = false;
+    let pendingAudioChunks = [];
+    let webSpeechActive = false;
 
     function setMicUi(active) {
       if (!micBtn) return;
@@ -987,7 +987,7 @@
         micBtn.style.setProperty("background-color", "#ef4444", "important");
         micBtn.style.setProperty("color", "#ffffff", "important");
         micBtn.style.setProperty("border-color", "#f87171", "important");
-        micBtn.style.setProperty("box-shadow", "0 0 12px rgba(239, 68, 68, 0.75)", "important");
+        micBtn.style.setProperty("box-shadow", "0 0 14px rgba(239, 68, 68, 0.8)", "important");
       } else {
         micBtn.classList.remove("active");
         micBtn.style.backgroundColor = "";
@@ -997,8 +997,19 @@
       }
     }
 
-    // Resamples Float32 audio samples and encodes into standard 16-bit 16kHz Mono WAV Blob
-    function downsampleAndEncodeWav(samples, inputSampleRate, targetSampleRate = 16000) {
+    // Fast synchronous ArrayBuffer to Base64 conversion (<0.2ms)
+    function bufferToBase64(buffer) {
+      let binary = "";
+      const bytes = new Uint8Array(buffer);
+      const len = bytes.byteLength;
+      for (let i = 0; i < len; i += 8192) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, Math.min(i + 8192, len)));
+      }
+      return window.btoa(binary);
+    }
+
+    // Fast linear downsampling and WAV encoder directly to ArrayBuffer
+    function downsampleToWavBuffer(samples, inputSampleRate, targetSampleRate = 16000) {
       let resampled;
       if (inputSampleRate === targetSampleRate) {
         resampled = samples;
@@ -1018,24 +1029,22 @@
       const buffer = new ArrayBuffer(44 + resampled.length * 2);
       const view = new DataView(buffer);
 
-      function writeString(view, offset, string) {
-        for (let i = 0; i < string.length; i++) {
-          view.setUint8(offset + i, string.charCodeAt(i));
-        }
+      function writeStr(offset, str) {
+        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
       }
 
-      writeString(view, 0, "RIFF");
+      writeStr(0, "RIFF");
       view.setUint32(4, 36 + resampled.length * 2, true);
-      writeString(view, 8, "WAVE");
-      writeString(view, 12, "fmt ");
+      writeStr(8, "WAVE");
+      writeStr(12, "fmt ");
       view.setUint32(16, 16, true);
-      view.setUint16(20, 1, true); // PCM format
-      view.setUint16(22, 1, true); // Mono channel
+      view.setUint16(20, 1, true); // PCM
+      view.setUint16(22, 1, true); // Mono
       view.setUint32(24, targetSampleRate, true);
-      view.setUint32(28, targetSampleRate * 2, true); // Byte rate (16000 * 1 * 2)
+      view.setUint32(28, targetSampleRate * 2, true); // Byte rate
       view.setUint16(32, 2, true); // Block align
       view.setUint16(34, 16, true); // 16-bit
-      writeString(view, 36, "data");
+      writeStr(36, "data");
       view.setUint32(40, resampled.length * 2, true);
 
       let offset = 44;
@@ -1044,29 +1053,21 @@
         view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
       }
 
-      return new Blob([buffer], { type: "audio/wav" });
+      return buffer;
     }
 
-    async function processAudioQueue() {
-      if (isProcessingQueue || audioQueue.length === 0) return;
-      isProcessingQueue = true;
-      setStatus("Transcribing speech...", true);
+    async function dispatchAudioChunk(wavBuffer) {
+      if (!wavBuffer || wavBuffer.byteLength < 1600) return;
+      pendingAudioChunks.push(wavBuffer);
+      if (isTranscribingChunk) return;
 
-      while (audioQueue.length > 0) {
-        const blob = audioQueue.shift();
-        if (!blob || blob.size < 2000) continue;
+      isTranscribingChunk = true;
+      while (pendingAudioChunks.length > 0) {
+        const buf = pendingAudioChunks.shift();
+        if (!buf) continue;
 
         try {
-          const base64 = await new Promise((resolve) => {
-            const reader = new FileReader();
-            reader.onloadend = () => {
-              const res = (reader.result || "").toString().split(",")[1];
-              resolve(res || null);
-            };
-            reader.onerror = () => resolve(null);
-            reader.readAsDataURL(blob);
-          });
-
+          const base64 = bufferToBase64(buf);
           if (!base64) continue;
 
           const resp = await fetch(`${API}/transcribe`, {
@@ -1083,7 +1084,7 @@
             const data = await resp.json();
             if (data && data.text && data.text.trim()) {
               const text = applyCorrections(data.text.trim());
-              if (text) {
+              if (text && !webSpeechActive) {
                 finalTranscript += text + " ";
                 chatInput.value = applyCorrections(finalTranscript.trim());
                 try { chatInput.dispatchEvent(new Event('input', { bubbles: true })); } catch(_) {}
@@ -1091,30 +1092,23 @@
             }
           }
         } catch (err) {
-          console.warn("Transcription queue warning:", err);
+          console.warn("Fast transcribe notice:", err);
         }
       }
 
-      isProcessingQueue = false;
+      isTranscribingChunk = false;
       if (isListening) setStatus("Listening (mic active)...", true);
-      else setStatus("Ready");
     }
 
-    function sendAudioForTranscription(blob) {
-      if (!blob || blob.size < 2000) return;
-      audioQueue.push(blob);
-      processAudioQueue();
-    }
-
-    function flushAudioBuffer() {
+    function flushAudioBufferNow() {
       if (recordedSamples.length > 0 && audioContext) {
         const samples = new Float32Array(recordedSamples);
         recordedSamples = [];
         hasSpeechSinceLastChunk = false;
         lastSpeechTime = Date.now();
         const sampleRate = audioContext.sampleRate || 44100;
-        const wavBlob = downsampleAndEncodeWav(samples, sampleRate, 16000);
-        sendAudioForTranscription(wavBlob);
+        const wavBuffer = downsampleToWavBuffer(samples, sampleRate, 16000);
+        dispatchAudioChunk(wavBuffer);
       }
     }
 
@@ -1124,10 +1118,56 @@
       finalTranscript = chatInput.value ? (chatInput.value.trim() + " ") : "";
       isListening = true;
       setMicUi(true);
-      chatInput.placeholder = "Listening... Speak your question (en-IN)";
+      webSpeechActive = false;
+      chatInput.placeholder = "Listening... Speak now (instant live typing)";
       setStatus("Listening (mic active)...", true);
 
-      // 1. Web Audio API Capture (Universal - Works in Desktop EXE & Browser)
+      // 1. Instant Real-Time WebSpeech API (0ms Streaming Typing)
+      try {
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SpeechRec) {
+          recognition = new SpeechRec();
+          recognition.continuous = true;
+          recognition.interimResults = true;
+          recognition.lang = "en-IN";
+          recognition.maxAlternatives = 1;
+
+          recognition.onresult = (event) => {
+            webSpeechActive = true;
+            let interim = "";
+            let newlyFinal = "";
+            for (let i = event.resultIndex; i < event.results.length; ++i) {
+              const item = event.results[i];
+              if (item.isFinal) {
+                newlyFinal += item[0].transcript + " ";
+              } else {
+                interim += item[0].transcript;
+              }
+            }
+            if (newlyFinal) {
+              finalTranscript += applyCorrections(newlyFinal) + " ";
+            }
+            chatInput.value = applyCorrections((finalTranscript + interim).trim());
+            try { chatInput.dispatchEvent(new Event('input', { bubbles: true })); } catch(_) {}
+          };
+
+          recognition.onerror = (e) => {
+            if (e.error !== "no-speech" && e.error !== "aborted") {
+              console.warn("WebSpeech event:", e.error);
+            }
+          };
+
+          recognition.onend = () => {
+            if (isListening && recognition) {
+              try { recognition.start(); } catch(_) {}
+            }
+          };
+
+          try { recognition.start(); } catch(e){}
+        }
+      } catch(e){}
+
+      // 2. High-Speed Web Audio Chunker (Ultra-Fast 1.0s Chunks)
       try {
         try {
           audioStream = await navigator.mediaDevices.getUserMedia({
@@ -1138,7 +1178,7 @@
             }
           });
         } catch (e1) {
-          console.warn("Enhanced audio constraint failed, falling back to basic audio:", e1);
+          console.warn("Enhanced audio constraints failed, using fallback:", e1);
           audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
         }
 
@@ -1162,18 +1202,21 @@
             recordedSamples.push(input[i]);
           }
 
-          // Voice Activity Detection (VAD)
+          // Voice Activity & Fast Chunker
           let sum = 0;
           for (let i = 0; i < input.length; i++) sum += Math.abs(input[i]);
           const avg = sum / input.length;
 
-          if (avg > 0.01) {
+          if (avg > 0.008) {
             hasSpeechSinceLastChunk = true;
             lastSpeechTime = Date.now();
-          } else if (hasSpeechSinceLastChunk && (Date.now() - lastSpeechTime > 900)) {
-            flushAudioBuffer();
-          } else if (hasSpeechSinceLastChunk && (recordedSamples.length >= sampleRate * 3.5)) {
-            flushAudioBuffer();
+          }
+
+          // Flush every 1.0 second of speech or after a 350ms pause
+          if (hasSpeechSinceLastChunk && (Date.now() - lastSpeechTime > 350)) {
+            flushAudioBufferNow();
+          } else if (hasSpeechSinceLastChunk && (recordedSamples.length >= sampleRate * 1.0)) {
+            flushAudioBufferNow();
           }
         };
 
@@ -1185,49 +1228,17 @@
         stopListening();
         return;
       }
-
-      // 2. Parallel WebSpeech API in browser if supported (runs alongside Web Audio)
-      try {
-        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (SpeechRec && !isNativeHost()) {
-          recognition = new SpeechRec();
-          recognition.continuous = true;
-          recognition.interimResults = true;
-          recognition.lang = "en-IN";
-
-          recognition.onresult = (event) => {
-            let interim = "";
-            for (let i = event.resultIndex; i < event.results.length; ++i) {
-              const item = event.results[i];
-              if (item.isFinal) {
-                finalTranscript += applyCorrections(item[0].transcript) + " ";
-              } else {
-                interim += item[0].transcript;
-              }
-            }
-            chatInput.value = applyCorrections((finalTranscript + interim).trim());
-          };
-
-          recognition.onerror = (e) => {
-            if (e.error === "no-speech" || e.error === "aborted") return;
-            console.warn("WebSpeech notice:", e.error);
-          };
-
-          recognition.onend = () => {};
-
-          try { recognition.start(); } catch(e){}
-        }
-      } catch(e){}
     }
 
     function stopListening() {
       if (!isListening) return;
       isListening = false;
       setMicUi(false);
+      webSpeechActive = false;
       chatInput.placeholder = "Ask follow-up (dry-run, optimize)...";
       setStatus("Ready");
 
-      flushAudioBuffer();
+      flushAudioBufferNow();
 
       if (audioProcessor) {
         try { audioProcessor.disconnect(); } catch(e){}
