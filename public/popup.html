@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 
 <head>
@@ -18,7 +18,24 @@
     }
 
     /* 100% Stealth Mode: Standard default mouse arrow everywhere */
-    *, *::before, *::after, html, body, input, textarea, button, select, a, kbd, label, div, span, svg, p, pre, code {
+    *,
+    *::before,
+    *::after,
+    html,
+    body,
+    input,
+    textarea,
+    button,
+    select,
+    a,
+    kbd,
+    label,
+    div,
+    span,
+    svg,
+    p,
+    pre,
+    code {
       cursor: default !important;
     }
 
@@ -411,16 +428,26 @@
     }
 
     .mic-btn.active {
-        background: #ef4444 !important;
-        color: #ffffff !important;
-        border-color: #f87171 !important;
-        box-shadow: 0 0 12px rgba(239, 68, 68, 0.75) !important;
-        animation: micPulse 1.2s infinite ease-in-out !important;
+      background: #ef4444 !important;
+      color: #ffffff !important;
+      border-color: #f87171 !important;
+      box-shadow: 0 0 12px rgba(239, 68, 68, 0.75) !important;
+      animation: micPulse 1.2s infinite ease-in-out !important;
+    }
+
+    @keyframes micPulse {
+
+      0%,
+      100% {
+        transform: scale(1);
+        box-shadow: 0 0 8px rgba(239, 68, 68, 0.6);
       }
-      @keyframes micPulse {
-        0%, 100% { transform: scale(1); box-shadow: 0 0 8px rgba(239, 68, 68, 0.6); }
-        50% { transform: scale(1.08); box-shadow: 0 0 16px rgba(239, 68, 68, 0.95); }
+
+      50% {
+        transform: scale(1.08);
+        box-shadow: 0 0 16px rgba(239, 68, 68, 0.95);
       }
+    }
 
     .error-bar {
       background: rgba(239, 68, 68, 0.85);
@@ -476,7 +503,12 @@
 
     <div class="action-bar">
       <button id="snapBtn" class="snap-btn">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;margin-right:6px;"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>Snap &amp; Solve Screen <kbd>Ctrl+Space</kbd>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round"
+          style="display:inline-block;vertical-align:middle;margin-right:6px;">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+          <circle cx="12" cy="13" r="4"></circle>
+        </svg>Snap &amp; Solve Screen <kbd>Ctrl+Space</kbd>
       </button>
       <div class="status-pill">
         <span id="statusDot" class="status-dot"></span>
@@ -502,7 +534,12 @@
 
     <div class="chat-footer">
       <button id="micBtn" class="mic-btn" title="Voice Input (Ctrl+M)">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="22"></line></svg>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;">
+          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+          <line x1="12" y1="19" x2="12" y2="22"></line>
+        </svg>
       </button>
       <input id="chatInput" class="chat-input" type="text" placeholder="Ask mentor (Ctrl+M for mic)..." />
       <button id="sendBtn" class="send-btn">Send</button>
@@ -515,10 +552,6 @@
       : 'https://interview-backend-lr88.onrender.com/nijex/chat';
     let sessionId = null;
     let isAnalyzing = false;
-    let isListening = false;
-    let recognition = null;
-    let audioStream = null;
-    let finalTranscript = '';
     let myStream = null;
 
     const snapBtn = document.getElementById('snapBtn');
@@ -544,14 +577,14 @@
         document.documentElement.style.setProperty('--card-opacity', Math.max(0.4, alpha * 0.9));
         if (opacitySlider) opacitySlider.value = clamped;
         if (opacityVal) opacityVal.textContent = clamped + '%';
-        try { localStorage.setItem('dsa_glass_opacity', clamped); } catch(e){}
-      } catch(e){}
+        try { localStorage.setItem('dsa_glass_opacity', clamped); } catch (e) { }
+      } catch (e) { }
     }
 
     try {
       const savedOpacity = localStorage.getItem('dsa_glass_opacity') || 70;
       setGlassOpacity(savedOpacity);
-    } catch(e) {
+    } catch (e) {
       setGlassOpacity(70);
     }
 
@@ -580,7 +613,7 @@
         },
         breaks: true
       });
-    } catch(e) {
+    } catch (e) {
       console.warn('marked.setOptions notice:', e);
     }
 
@@ -617,7 +650,7 @@
       return msg;
     }
 
-        function cleanMathNotation(text) {
+    function cleanMathNotation(text) {
       if (!text) return '';
       return text
         .replace(/\$\rightarrow\$/g, ' &rarr; ')
@@ -671,7 +704,7 @@
       // 1. Direct COM Synchronous Host Object Bridge
       try {
         const hostSync = window.chrome?.webview?.hostObjects?.sync?.nativeHost ||
-                         window.parent?.chrome?.webview?.hostObjects?.sync?.nativeHost;
+          window.parent?.chrome?.webview?.hostObjects?.sync?.nativeHost;
         if (hostSync && typeof hostSync.CaptureScreen === 'function') {
           const base64 = hostSync.CaptureScreen();
           if (base64 && base64.length > 50) return base64;
@@ -682,8 +715,8 @@
 
       // 2. Direct COM Async Host Object Bridge
       try {
-        const hostObj = window.chrome?.webview?.hostObjects?.nativeHost || 
-                        window.parent?.chrome?.webview?.hostObjects?.nativeHost;
+        const hostObj = window.chrome?.webview?.hostObjects?.nativeHost ||
+          window.parent?.chrome?.webview?.hostObjects?.nativeHost;
         if (hostObj && typeof hostObj.CaptureScreen === 'function') {
           const base64 = await hostObj.CaptureScreen();
           if (base64 && base64.length > 50) return base64;
@@ -702,23 +735,23 @@
           try {
             webviewObj.removeEventListener('message', handler);
             window.removeEventListener('message', handler);
-          } catch {}
+          } catch { }
           resolve(null);
         }, 4000);
 
         const handler = (e) => {
           try {
             let d = e.data;
-            if (typeof d === 'string') { try { d = JSON.parse(d); } catch {} }
+            if (typeof d === 'string') { try { d = JSON.parse(d); } catch { } }
             if (d && d.type === 'NATIVE_SCREEN_CAPTURE_RESPONSE' && (d.requestId === requestId || !d.requestId)) {
               clearTimeout(timeout);
               try {
                 webviewObj.removeEventListener('message', handler);
                 window.removeEventListener('message', handler);
-              } catch {}
+              } catch { }
               resolve(d.base64);
             }
-          } catch {}
+          } catch { }
         };
 
         try {
@@ -946,10 +979,10 @@
       'leetcode': 'LeetCode', 'leet code': 'LeetCode', 'hackerrank': 'HackerRank',
     };
 
-        const cleanTranscript = (raw) => {
+    const cleanTranscript = (raw) => {
       if (!raw) return '';
       let text = raw
-        .replace(/\d{2}:\d{2}:\d{2}[\.,]\d{3}\s*-->\s*\d{2}:\d{2}:\d{2}[\.,]\d{3}/gi, '')
+        .replace(/\d{2}:\d{2}:\d{2}[\.,]\d{3}\s*-->\s *\d{ 2}: \d{ 2}: \d{ 2}[\.,]\d{ 3} / gi, '')
         .replace(/\d{2}:\d{2}:\d{2}[\.,]\d{3}/gi, '')
         .replace(/\b\d{2}:\d{2}\b/gi, '')
         .replace(/-->/g, '')
@@ -1042,7 +1075,7 @@
             if (!currentVal.endsWith(cleanText)) {
               chatInput.value = currentVal ? `${currentVal} ${cleanText}` : cleanText;
               chatInput.scrollTop = chatInput.scrollHeight;
-              try { chatInput.dispatchEvent(new Event("input", { bubbles: true })); } catch(_) {}
+              try { chatInput.dispatchEvent(new Event("input", { bubbles: true })); } catch (_) { }
             }
           }
         }
@@ -1094,7 +1127,7 @@
               if (cleaned && !chatInput.value.includes(cleaned)) {
                 chatInput.value = (chatInput.value ? chatInput.value.trim() + " " : "") + cleaned;
                 chatInput.scrollTop = chatInput.scrollHeight;
-                try { chatInput.dispatchEvent(new Event("input", { bubbles: true })); } catch(_) {}
+                try { chatInput.dispatchEvent(new Event("input", { bubbles: true })); } catch (_) { }
               }
             }
           };
@@ -1107,13 +1140,13 @@
 
           webSpeechRecognition.onend = () => {
             if (isListening && webSpeechRecognition) {
-              try { webSpeechRecognition.start(); } catch(_) {}
+              try { webSpeechRecognition.start(); } catch (_) { }
             }
           };
 
-          try { webSpeechRecognition.start(); } catch(e) {}
+          try { webSpeechRecognition.start(); } catch (e) { }
         }
-      } catch (e) {}
+      } catch (e) { }
 
       // 2. High-speed MediaRecorder chunking to Groq Whisper Large V3 Turbo
       try {
@@ -1153,11 +1186,11 @@
       setStatus("Ready");
 
       if (mediaRecorder && mediaRecorder.state !== "inactive") {
-        try { mediaRecorder.stop(); } catch(e) {}
+        try { mediaRecorder.stop(); } catch (e) { }
         mediaRecorder = null;
       }
       if (audioStream) {
-        try { audioStream.getTracks().forEach(t => t.stop()); } catch(e) {}
+        try { audioStream.getTracks().forEach(t => t.stop()); } catch (e) { }
         audioStream = null;
       }
       if (webSpeechRecognition) {
@@ -1166,7 +1199,7 @@
           webSpeechRecognition.onerror = null;
           webSpeechRecognition.onresult = null;
           webSpeechRecognition.abort();
-        } catch(e) {}
+        } catch (e) { }
         webSpeechRecognition = null;
       }
     }
@@ -1174,7 +1207,7 @@
     let lastToggleTime = 0;
     function toggleListening(e) {
       if (e) {
-        try { e.preventDefault(); e.stopPropagation(); } catch(_) {}
+        try { e.preventDefault(); e.stopPropagation(); } catch (_) { }
       }
       const now = Date.now();
       if (now - lastToggleTime < 300) return; // Prevent double trigger
@@ -1186,12 +1219,12 @@
 
     // Single click listeners (prevent duplicate event triggering)
     snapBtn.onclick = (e) => {
-      if (e) { try { e.preventDefault(); } catch(_) {} }
+      if (e) { try { e.preventDefault(); } catch (_) { } }
       handleSnapAndSolve();
     };
 
     sendBtn.onclick = (e) => {
-      if (e) { try { e.preventDefault(); } catch(_) {} }
+      if (e) { try { e.preventDefault(); } catch (_) { } }
       handleSendMessage();
     };
 
