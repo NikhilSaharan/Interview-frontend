@@ -1,4 +1,4 @@
-﻿import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
   Send,
   Camera,
@@ -6,118 +6,114 @@ import {
   Mic,
   Radio
 } from 'lucide-react';
-import { TranscribeAudio } from '../../services/chat.service.js';
 
-// Helper to convert audio Blob into base64 string
-function blobToBase64(blob) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      const dataUrl = reader.result;
-      const base64 = typeof dataUrl === 'string' ? dataUrl.split(',')[1] : '';
-      resolve(base64);
-    };
-    reader.onerror = reject;
-    reader.readAsDataURL(blob);
-  });
-}
+const GROQ_API_KEY = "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";
 
 // ---------------------------------------------------------------------------
-// Technical term corrections --- fixes common STT misrecognitions for Indian
-// English speakers talking about tech. Add more pairs as you discover them.
-// Key = what the recognizer heard (lowercase), Value = correct term
+// Technical term corrections
 // ---------------------------------------------------------------------------
 const TECH_CORRECTIONS = {
-  // React / Frontend
-  'reactly': 'React',
-  'react.js': 'React.js',
-  'react js': 'React JS',
-  'reacts': 'React',
-  'redux': 'Redux',
-  'reduct': 'Redux',
-  'read ux': 'Redux',
-  'redox': 'Redux',
-  're ducks': 'Redux',
-  'next.js': 'Next.js',
-  'next js': 'Next.js',
-  'view.js': 'Vue.js',
-  'view js': 'Vue.js',
-  'angular js': 'Angular',
-  'type script': 'TypeScript',
-  'typescript': 'TypeScript',
-  'javascript': 'JavaScript',
-  'java script': 'JavaScript',
-  'graphql': 'GraphQL',
-  'graph ql': 'GraphQL',
-  // .NET / C#
-  'c sharp': 'C#',
-  'c. sharp': 'C#',
-  'see sharp': 'C#',
-  'shehar': 'C#',       // common Indian STT misread of C#
-  'punjab state': '',   // noise artifact --- remove
-  'dot net': '.NET',
-  '.net': '.NET',
-  'asp.net': 'ASP.NET',
-  'asp dot net': 'ASP.NET',
-  'entity framework': 'Entity Framework',
-  'linq': 'LINQ',
-  // Java / Backend
-  'spring boot': 'Spring Boot',
-  'spring mvc': 'Spring MVC',
-  'java': 'Java',
-  'python': 'Python',
-  'node.js': 'Node.js',
-  'node js': 'Node.js',
-  'express js': 'Express.js',
-  // DB / Infra
-  'my sql': 'MySQL',
-  'mysql': 'MySQL',
-  'postgres': 'PostgreSQL',
-  'post gres': 'PostgreSQL',
-  'mongo db': 'MongoDB',
-  'mongodb': 'MongoDB',
-  'redis': 'Redis',
-  'docker': 'Docker',
-  'kubernetes': 'Kubernetes',
-  'k8s': 'K8s',
-  'api': 'API',
-  'rest api': 'REST API',
-  'git hub': 'GitHub',
-  'github': 'GitHub',
-  'git': 'Git',
-  // CS concepts
-  'big o': 'Big-O',
-  'o of n': 'O(n)',
-  'o of log n': 'O(log n)',
-  'linked list': 'linked list',
-  'binary tree': 'binary tree',
-  'hashmaps': 'hash map',
-  'hash map': 'hash map',
-  'leetcode': 'LeetCode',
-  'leet code': 'LeetCode',
-  'hackerrank': 'HackerRank',
+  'reactly': 'React', 'react.js': 'React.js', 'react js': 'React JS',
+  'reacts': 'React', 'redux': 'Redux', 'reduct': 'Redux',
+  'read ux': 'Redux', 'redox': 'Redux', 're ducks': 'Redux',
+  'next.js': 'Next.js', 'next js': 'Next.js',
+  'view.js': 'Vue.js', 'view js': 'Vue.js', 'angular js': 'Angular',
+  'type script': 'TypeScript', 'typescript': 'TypeScript',
+  'javascript': 'JavaScript', 'java script': 'JavaScript',
+  'graphql': 'GraphQL', 'graph ql': 'GraphQL',
+  'c sharp': 'C#', 'c. sharp': 'C#', 'see sharp': 'C#', 'shehar': 'C#',
+  'punjab state': '', 'dot net': '.NET', '.net': '.NET',
+  'asp.net': 'ASP.NET', 'asp dot net': 'ASP.NET',
+  'entity framework': 'Entity Framework', 'linq': 'LINQ',
+  'spring boot': 'Spring Boot', 'spring mvc': 'Spring MVC',
+  'java': 'Java', 'python': 'Python',
+  'node.js': 'Node.js', 'node js': 'Node.js', 'express js': 'Express.js',
+  'my sql': 'MySQL', 'mysql': 'MySQL',
+  'postgres': 'PostgreSQL', 'post gres': 'PostgreSQL',
+  'mongo db': 'MongoDB', 'mongodb': 'MongoDB',
+  'redis': 'Redis', 'docker': 'Docker', 'kubernetes': 'Kubernetes',
+  'k8s': 'K8s', 'api': 'API', 'rest api': 'REST API',
+  'git hub': 'GitHub', 'github': 'GitHub', 'git': 'Git',
+  'big o': 'Big-O', 'o of n': 'O(n)', 'o of log n': 'O(log n)',
+  'linked list': 'linked list', 'binary tree': 'binary tree',
+  'hashmaps': 'hash map', 'hash map': 'hash map',
+  'leetcode': 'LeetCode', 'leet code': 'LeetCode', 'hackerrank': 'HackerRank',
+  'conbtroller': 'controller', 'conroller': 'controller', 'contrler': 'controller',
 };
 
-// Apply corrections: replace known misrecognitions in the transcript text
 const applyCorrections = (raw) => {
-  let text = raw;
-  // Sort by length descending so longer phrases match before sub-phrases
+  if (!raw) return '';
+  let text = raw
+    .replace(new RegExp('\\d{2}:\\d{2}:\\d{2}[\\.,]\\d{3}\\s*-->\\s*\\d{2}:\\d{2}:\\d{2}[\\.,]\\d{3}', 'gi'), '')
+    .replace(new RegExp('\\d{2}:\\d{2}:\\d{2}[\\.,]\\d{3}', 'gi'), '')
+    .replace(new RegExp('\\b\\d{2}:\\d{2}\\b', 'gi'), '')
+    .replace(/-->/g, '')
+    .replace(/WEBVTT/gi, '')
+    .replace(/<[^>]+>/g, '')
+    .trim();
+
+  if (/^(thank you for watching|thanks for watching|thank you|subtitles by|please subscribe|subscribe|bye bye|bye|\.+|\s+)$/i.test(text)) {
+    return '';
+  }
+
   const keys = Object.keys(TECH_CORRECTIONS).sort((a, b) => b.length - a.length);
   for (const wrong of keys) {
     const correct = TECH_CORRECTIONS[wrong];
-    // Word-boundary-aware regex, case-insensitive
     const re = new RegExp(`(?<![\\w])${wrong.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w])`, 'gi');
     text = text.replace(re, correct);
   }
-  // Clean up double spaces left by empty replacements
   return text.replace(/  +/g, ' ').trim();
 };
 
-// ---------------------------------------------------------------------------
-// Technical terms grammar hint list for SpeechGrammarList API
-// This hints the recognizer about expected vocabulary --- improves accuracy
-// for domain-specific terms significantly
-// ---------------------------------------------------------------------------
+function downsampleBuffer(buffer, inputSampleRate, outputSampleRate = 16000) {
+  if (inputSampleRate === outputSampleRate) return buffer;
+  const sampleRateRatio = inputSampleRate / outputSampleRate;
+  const newLength = Math.round(buffer.length / sampleRateRatio);
+  const result = new Float32Array(newLength);
+  let offsetResult = 0;
+  let offsetBuffer = 0;
+  while (offsetResult < result.length) {
+    const nextOffsetBuffer = Math.round((offsetResult + 1) * sampleRateRatio);
+    let accum = 0, count = 0;
+    for (let i = offsetBuffer; i < nextOffsetBuffer && i < buffer.length; i++) {
+      accum += buffer[i];
+      count++;
+    }
+    result[offsetResult] = count > 0 ? accum / count : 0;
+    offsetResult++;
+    offsetBuffer = nextOffsetBuffer;
+  }
+  return result;
+}
+
+function encodeWAV(samples, sampleRate = 16000) {
+  const buffer = new ArrayBuffer(44 + samples.length * 2);
+  const view = new DataView(buffer);
+  function writeString(offset, string) {
+    for (let i = 0; i < string.length; i++) {
+      view.setUint8(offset + i, string.charCodeAt(i));
+    }
+  }
+  writeString(0, 'RIFF');
+  view.setUint32(4, 36 + samples.length * 2, true);
+  writeString(8, 'WAVE');
+  writeString(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeString(36, 'data');
+  view.setUint32(40, samples.length * 2, true);
+  let offset = 44;
+  for (let i = 0; i < samples.length; i++, offset += 2) {
+    let s = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+  }
+  return new Blob([view], { type: 'audio/wav' });
+}
 
 const SUGGESTIONS = [
   { label: 'Dry-run with example input', text: 'Please dry-run this solution step-by-step with a sample input trace table.' },
@@ -136,325 +132,216 @@ export default function ChatInput({
   const [text, setText] = useState('');
   const [isListening, setIsListening] = useState(false);
   const [micSupported, setMicSupported] = useState(true);
-  const [volumeLevel, setVolumeLevel] = useState(0); // 0-1 for visual indicator
+  const [volumeLevel, setVolumeLevel] = useState(0);
 
   const textareaRef = useRef(null);
-  const recognitionRef = useRef(null);
   const isListeningRef = useRef(false);
-  const finalTranscriptRef = useRef('');
-
-  // Web Audio API & MediaRecorder refs for mic gain boost & Gemini STT
   const audioContextRef = useRef(null);
-  const gainNodeRef = useRef(null);
-  const analyserRef = useRef(null);
   const mediaStreamRef = useRef(null);
-  const animFrameRef = useRef(null);
-  const mediaRecorderRef = useRef(null);
-  const audioChunksRef = useRef([]);
-  const lastSpeechTimeRef = useRef(Date.now());
-  const hasSpeechSinceLastChunkRef = useRef(false);
-  const recordingStartTimeRef = useRef(Date.now());
+  const scriptProcessorRef = useRef(null);
+  const mediaStreamSourceRef = useRef(null);
+  const pcmBufferRef = useRef([]);
+  const isUserSpeakingRef = useRef(false);
+  const silenceFramesRef = useRef(0);
+  const isProcessingQueueRef = useRef(false);
+  const audioQueueRef = useRef([]);
 
-  // Check if Speech Recognition or MediaRecorder is supported
   useEffect(() => {
     const hasMedia = typeof navigator !== 'undefined' && navigator.mediaDevices && !!navigator.mediaDevices.getUserMedia;
-    const hasSpeech = typeof window !== 'undefined' && (!!window.SpeechRecognition || !!window.webkitSpeechRecognition);
-    setMicSupported(Boolean(hasMedia || hasSpeech));
+    setMicSupported(Boolean(hasMedia));
   }, []);
 
-  // Slice currently recorded audio and trigger Gemini transcription
-  const _sliceAndTranscribe = useCallback(() => {
-    hasSpeechSinceLastChunkRef.current = false;
-    lastSpeechTimeRef.current = Date.now();
-    recordingStartTimeRef.current = Date.now();
-    const recorder = mediaRecorderRef.current;
-    if (recorder && recorder.state === 'recording') {
+  const sendAudioChunkToGroq = useCallback(async (blob) => {
+    try {
+      if (!blob || blob.size < 1500) return;
+
+      const formData = new FormData();
+      formData.append("file", blob, "audio.wav");
+      formData.append("model", "whisper-large-v3-turbo");
+      formData.append("language", "en");
+      formData.append("temperature", "0");
+      formData.append("prompt", "Technical software engineering interview question in English, React, Redux, Node.js, C#, .NET, Python, SQL, DSA, controller, architecture, state management.");
+
+      const response = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${GROQ_API_KEY}`
+        },
+        body: formData
+      });
+
+      if (!response.ok) return;
+
+      const data = await response.json();
+      const rawText = data.text ? data.text.trim() : "";
+
+      if (rawText && rawText.length > 0) {
+        const cleanText = applyCorrections(rawText);
+        if (cleanText && cleanText.length > 0) {
+          setText((prev) => {
+            const currentVal = (prev || '').trim();
+            if (currentVal) {
+              if (!currentVal.toLowerCase().endsWith(cleanText.toLowerCase())) {
+                return `${currentVal} ${cleanText}`;
+              }
+              return currentVal;
+            }
+            return cleanText;
+          });
+          if (textareaRef.current) {
+            textareaRef.current.style.height = 'auto';
+            textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 140)}px`;
+          }
+        }
+      }
+    } catch (err) {
+      console.warn("Groq STT request error:", err);
+    }
+  }, []);
+
+  const processAudioQueue = useCallback(async () => {
+    if (isProcessingQueueRef.current) return;
+    isProcessingQueueRef.current = true;
+    while (audioQueueRef.current.length > 0) {
+      const chunk = audioQueueRef.current.shift();
+      await sendAudioChunkToGroq(chunk);
+    }
+    isProcessingQueueRef.current = false;
+  }, [sendAudioChunkToGroq]);
+
+  const flushPcmBuffer = useCallback((preserveTail = false) => {
+    const buf = pcmBufferRef.current;
+    if (!buf || buf.length < 16000 * 0.2) {
+      if (!preserveTail) {
+        pcmBufferRef.current = [];
+        isUserSpeakingRef.current = false;
+        silenceFramesRef.current = 0;
+      }
+      return;
+    }
+
+    const samples = new Float32Array(buf);
+    if (preserveTail) {
+      const tailLength = Math.min(buf.length, Math.round(16000 * 0.15));
+      pcmBufferRef.current = buf.slice(buf.length - tailLength);
+    } else {
+      pcmBufferRef.current = [];
+    }
+    isUserSpeakingRef.current = false;
+    silenceFramesRef.current = 0;
+
+    const wavBlob = encodeWAV(samples, 16000);
+    audioQueueRef.current.push(wavBlob);
+    processAudioQueue();
+  }, [processAudioQueue]);
+
+  const stopListening = useCallback(() => {
+    if (!isListeningRef.current && !audioContextRef.current && !mediaStreamRef.current) return;
+    isListeningRef.current = false;
+    setIsListening(false);
+    setVolumeLevel(0);
+
+    flushPcmBuffer(false);
+
+    if (scriptProcessorRef.current) {
       try {
-        recorder.stop();
+        scriptProcessorRef.current.disconnect();
+        scriptProcessorRef.current.onaudioprocess = null;
       } catch (e) { }
+      scriptProcessorRef.current = null;
     }
-  }, []);
-
-  // --- Volume visualizer tick & VAD (Voice Activity Detection) ---
-  const _tickVolume = useCallback(() => {
-    if (!analyserRef.current || !isListeningRef.current) return;
-    const data = new Uint8Array(analyserRef.current.frequencyBinCount);
-    analyserRef.current.getByteFrequencyData(data);
-    const avg = data.reduce((s, v) => s + v, 0) / data.length;
-    setVolumeLevel(Math.min(1, avg / 80)); // normalize to 0-1
-
-    // Voice activity detection
-    if (avg > 14) {
-      lastSpeechTimeRef.current = Date.now();
-      hasSpeechSinceLastChunkRef.current = true;
-    } else if (hasSpeechSinceLastChunkRef.current && (Date.now() - lastSpeechTimeRef.current > 1200)) {
-      // Silence detected after user spoke -> trigger transcription
-      _sliceAndTranscribe();
-    } else if (hasSpeechSinceLastChunkRef.current && (Date.now() - recordingStartTimeRef.current > 7000)) {
-      // Continuous speech for > 7s -> slice chunk to avoid large payloads
-      _sliceAndTranscribe();
+    if (mediaStreamSourceRef.current) {
+      try { mediaStreamSourceRef.current.disconnect(); } catch (e) { }
+      mediaStreamSourceRef.current = null;
     }
-
-    animFrameRef.current = requestAnimationFrame(_tickVolume);
-  }, [_sliceAndTranscribe]);
-
-  // --- Tear down Web Audio & MediaRecorder pipeline ---
-  const _teardownAudio = useCallback(() => {
-    if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-      try { mediaRecorderRef.current.stop(); } catch (e) { }
-      mediaRecorderRef.current = null;
-    }
-    if (mediaStreamRef.current) {
-      mediaStreamRef.current.getTracks().forEach(t => t.stop());
-      mediaStreamRef.current = null;
-    }
-    if (gainNodeRef.current) { try { gainNodeRef.current.disconnect(); } catch (e) { } gainNodeRef.current = null; }
-    if (analyserRef.current) { try { analyserRef.current.disconnect(); } catch (e) { } analyserRef.current = null; }
     if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
       try { audioContextRef.current.close(); } catch (e) { }
       audioContextRef.current = null;
     }
-    setVolumeLevel(0);
-  }, []);
-
-  // --- Set up Web Audio API + MediaRecorder for Gemini STT ---
-  const _setupAudio = useCallback(async () => {
-    if (mediaStreamRef.current && mediaStreamRef.current.active) {
-      return;
+    if (mediaStreamRef.current) {
+      try { mediaStreamRef.current.getTracks().forEach(t => t.stop()); } catch (e) { }
+      mediaStreamRef.current = null;
     }
+  }, [flushPcmBuffer]);
+
+  const startListening = useCallback(async () => {
+    if (isStreaming || isListeningRef.current) return;
+
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: {
           echoCancellation: true,
           noiseSuppression: true,
-          autoGainControl: false,
-          sampleRate: 16000,
-          channelCount: 1,
+          autoGainControl: true
         }
       });
       mediaStreamRef.current = stream;
 
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AudioCtx();
       audioContextRef.current = ctx;
+      if (ctx.state === 'suspended') {
+        await ctx.resume();
+      }
 
       const source = ctx.createMediaStreamSource(stream);
+      mediaStreamSourceRef.current = source;
 
-      const gain = ctx.createGain();
-      gain.gain.value = 2.5;
-      gainNodeRef.current = gain;
+      const processor = ctx.createScriptProcessor(4096, 1, 1);
+      scriptProcessorRef.current = processor;
 
-      const analyser = ctx.createAnalyser();
-      analyser.fftSize = 256;
-      analyserRef.current = analyser;
+      pcmBufferRef.current = [];
+      isUserSpeakingRef.current = false;
+      silenceFramesRef.current = 0;
 
-      source.connect(gain);
-      gain.connect(analyser);
+      processor.onaudioprocess = (e) => {
+        if (!isListeningRef.current) return;
+        const inputData = e.inputBuffer.getChannelData(0);
 
-      _tickVolume();
-
-      // Set up MediaRecorder for robust AI audio transcription
-      if (typeof MediaRecorder !== 'undefined') {
-        let recorderMime = 'audio/webm';
-        if (!MediaRecorder.isTypeSupported('audio/webm')) {
-          if (MediaRecorder.isTypeSupported('audio/mp4')) recorderMime = 'audio/mp4';
-          else if (MediaRecorder.isTypeSupported('audio/ogg')) recorderMime = 'audio/ogg';
-          else recorderMime = '';
+        let sum = 0;
+        for (let i = 0; i < inputData.length; i++) {
+          sum += inputData[i] * inputData[i];
         }
+        const rms = Math.sqrt(sum / inputData.length);
+        setVolumeLevel(Math.min(1, rms * 15));
 
-        const recorder = recorderMime
-          ? new MediaRecorder(stream, { mimeType: recorderMime })
-          : new MediaRecorder(stream);
+        const downsampled = downsampleBuffer(inputData, ctx.sampleRate, 16000);
 
-        recorder.ondataavailable = (evt) => {
-          if (evt.data && evt.data.size > 0) {
-            audioChunksRef.current.push(evt.data);
-          }
-        };
-
-        recorder.onstop = async () => {
-          const chunks = [...audioChunksRef.current];
-          audioChunksRef.current = [];
-          if (chunks.length === 0) return;
-
-          const mime = recorder.mimeType || 'audio/webm';
-          const blob = new Blob(chunks, { type: mime });
-
-          // If listening is still active, restart recording for next phrase
-          if (isListeningRef.current && mediaStreamRef.current && mediaStreamRef.current.active) {
-            try {
-              recorder.start();
-            } catch (e) { }
+        if (rms > 0.007) {
+          isUserSpeakingRef.current = true;
+          silenceFramesRef.current = 0;
+          for (let i = 0; i < downsampled.length; i++) {
+            pcmBufferRef.current.push(downsampled[i]);
           }
 
-          if (blob.size < 1200) return; // ignore silence
-
-          try {
-            const base64 = await blobToBase64(blob);
-            if (!base64) return;
-            const transcript = await TranscribeAudio({ base64Audio: base64, mimeType: mime });
-            if (transcript && transcript.trim()) {
-              const cleaned = applyCorrections(transcript.trim());
-              setText((prev) => (prev ? `${prev} ${cleaned}` : cleaned));
-              if (textareaRef.current) {
-                textareaRef.current.style.height = 'auto';
-                textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 140)}px`;
-              }
+          if (pcmBufferRef.current.length >= 16000 * 3.5) {
+            flushPcmBuffer(true);
+          }
+        } else {
+          if (isUserSpeakingRef.current) {
+            silenceFramesRef.current++;
+            for (let i = 0; i < downsampled.length; i++) {
+              pcmBufferRef.current.push(downsampled[i]);
             }
-          } catch (err) {
-            console.warn('Gemini transcription error:', err);
-          }
-        };
 
-        try {
-          recorder.start();
-          recordingStartTimeRef.current = Date.now();
-          lastSpeechTimeRef.current = Date.now();
-        } catch (e) { }
-        mediaRecorderRef.current = recorder;
-      }
+            if (silenceFramesRef.current >= 5) {
+              flushPcmBuffer(false);
+            }
+          }
+        }
+      };
+
+      source.connect(processor);
+      processor.connect(ctx.destination);
+
+      isListeningRef.current = true;
+      setIsListening(true);
     } catch (err) {
-      console.warn('Audio setup failed:', err);
+      console.warn('Microphone access failed:', err);
+      stopListening();
     }
-  }, [_tickVolume]);
+  }, [isStreaming, flushPcmBuffer, stopListening]);
 
-  // Stop listening helper
-  const stopListening = useCallback(() => {
-    isListeningRef.current = false;
-    setIsListening(false);
-    _sliceAndTranscribe();
-    _teardownAudio();
-    if (recognitionRef.current) {
-      try {
-        recognitionRef.current.onend = null;
-        recognitionRef.current.onerror = null;
-        recognitionRef.current.onresult = null;
-        recognitionRef.current.abort();
-      } catch (e) { }
-      recognitionRef.current = null;
-    }
-  }, [_sliceAndTranscribe, _teardownAudio]);
-
-  // Start fresh listening session helper
-  const startListening = useCallback(() => {
-    if (isStreaming) return;
-
-    // Clean up any stale instance first
-    if (recognitionRef.current) {
-      try {
-        recognitionRef.current.onend = null;
-        recognitionRef.current.abort();
-      } catch (e) { }
-      recognitionRef.current = null;
-    }
-
-    isListeningRef.current = true;
-    setIsListening(true);
-
-    // Set up the audio pipeline (MediaRecorder + Volume analyser)
-    _setupAudio();
-
-    // Optionally start Web Speech API for instant client-side preview if available
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (SpeechRecognition) {
-      try {
-        const recognition = new SpeechRecognition();
-        recognition.continuous = true;
-        recognition.interimResults = true;
-        recognition.lang = 'en-IN';
-        recognition.maxAlternatives = 3;
-
-        try {
-          const SpeechGrammarList = window.SpeechGrammarList || window.webkitSpeechGrammarList;
-          if (SpeechGrammarList) {
-            const grammarList = new SpeechGrammarList();
-            const techWords = [
-              'React', 'Redux', 'Next.js', 'Vue.js', 'Angular', 'TypeScript', 'JavaScript',
-              'Node.js', 'Express', 'GraphQL', 'REST', 'API', 'JSON', 'HTML', 'CSS',
-              'C sharp', 'dot NET', 'ASP NET', 'Entity Framework', 'LINQ',
-              'Java', 'Spring Boot', 'Python', 'Django', 'Flask',
-              'MySQL', 'PostgreSQL', 'MongoDB', 'Redis', 'Docker', 'Kubernetes',
-              'Git', 'GitHub', 'algorithm', 'data structure', 'binary tree', 'linked list',
-              'hash map', 'Big O', 'LeetCode', 'HackerRank', 'array', 'string', 'pointer',
-              'recursion', 'dynamic programming', 'greedy', 'sorting', 'searching',
-              'optimize', 'complexity', 'index', 'query', 'transaction', 'deadlock'
-            ];
-            const jsgf = `#JSGF V1.0; grammar tech; public <tech> = ${techWords.join(' | ')};`;
-            grammarList.addFromString(jsgf, 1);
-            recognition.grammars = grammarList;
-          }
-        } catch (grammarErr) { }
-
-        recognition.onstart = () => {
-          setIsListening(true);
-        };
-
-        recognition.onresult = (event) => {
-          let interim = '';
-          let newlyFinal = '';
-
-          for (let i = event.resultIndex; i < event.results.length; ++i) {
-            const result = event.results[i];
-            let bestTranscript = result[0].transcript;
-            let bestConfidence = result[0].confidence ?? 0;
-            for (let j = 1; j < result.length; j++) {
-              if ((result[j].confidence ?? 0) > bestConfidence) {
-                bestConfidence = result[j].confidence;
-                bestTranscript = result[j].transcript;
-              }
-            }
-
-            if (result.isFinal) {
-              newlyFinal += applyCorrections(bestTranscript) + ' ';
-            } else {
-              interim += bestTranscript;
-            }
-          }
-
-          if (newlyFinal) {
-            finalTranscriptRef.current += newlyFinal;
-          }
-
-          const fullSpokenText = (finalTranscriptRef.current + interim).trim();
-          if (fullSpokenText) {
-            setText(fullSpokenText);
-            if (textareaRef.current) {
-              textareaRef.current.style.height = 'auto';
-              textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 140)}px`;
-            }
-          }
-        };
-
-        recognition.onerror = (event) => {
-          // If browser speech recognition fails (e.g. service-not-allowed in WebView2),
-          // DO NOT stop listening! MediaRecorder + Gemini handles the transcription seamlessly.
-          if (event.error === 'service-not-allowed' || event.error === 'not-allowed') {
-            console.log('Browser SpeechRecognition unavailable in this container. Using Gemini AI audio transcription.');
-            return;
-          }
-          if (event.error === 'no-speech') return;
-          console.warn('Speech recognition notice:', event.error);
-        };
-
-        recognition.onend = () => {
-          // If browser recognition ends but listening is still active,
-          // it is safe to keep listening via MediaRecorder
-          if (!isListeningRef.current) {
-            setIsListening(false);
-          }
-        };
-
-        recognitionRef.current = recognition;
-        try {
-          recognition.start();
-        } catch (e) { }
-      } catch (err) {
-        console.warn('SpeechRecognition initialization notice:', err);
-      }
-    }
-  }, [isStreaming, _setupAudio, _sliceAndTranscribe]);
-
-  // Toggle Listening
   const toggleListening = useCallback(() => {
     if (isListeningRef.current) {
       stopListening();
@@ -463,14 +350,12 @@ export default function ChatInput({
     }
   }, [startListening, stopListening]);
 
-  // Clean up on unmount
   useEffect(() => {
     return () => {
       stopListening();
     };
   }, [stopListening]);
 
-  // Global Hotkey: `Ctrl + M` or `Alt + M` to toggle Mic
   useEffect(() => {
     const handleKeyDown = (e) => {
       if ((e.ctrlKey && (e.key === 'm' || e.key === 'M')) || (e.altKey && (e.key === 'm' || e.key === 'M'))) {
@@ -486,14 +371,12 @@ export default function ChatInput({
     e?.preventDefault();
     if (!text.trim() || isStreaming) return;
 
-    // Stop mic when sending
     if (isListeningRef.current) {
       stopListening();
     }
 
     onSendMessage(text.trim());
     setText('');
-    finalTranscriptRef.current = '';
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto';
     }
@@ -514,7 +397,6 @@ export default function ChatInput({
 
   const handleInput = (e) => {
     setText(e.target.value);
-    finalTranscriptRef.current = e.target.value;
     const target = e.target;
     target.style.height = 'auto';
     target.style.height = `${Math.min(target.scrollHeight, 140)}px`;
@@ -524,7 +406,6 @@ export default function ChatInput({
     <div className="p-4 border-t border-slate-800/80 bg-slate-950/80 backdrop-blur-xl flex-shrink-0">
       <div className="max-w-4xl mx-auto flex flex-col gap-2.5">
 
-        {/* Quick Suggestion Chips */}
         {hasMessages && !isStreaming && (
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs no-scrollbar">
             {SUGGESTIONS.map((item, idx) => (
@@ -540,7 +421,6 @@ export default function ChatInput({
           </div>
         )}
 
-        {/* Input Bar */}
         <form
           onSubmit={handleSubmit}
           className={`relative flex items-end gap-2 p-2 rounded-2xl bg-slate-900 border transition-all shadow-xl shadow-black/40 ${isListening
@@ -548,7 +428,6 @@ export default function ChatInput({
               : 'border-slate-700/70 focus-within:border-indigo-500 focus-within:ring-1 focus-within:ring-indigo-500'
             }`}
         >
-          {/* Instant Snap Screen Button */}
           <button
             type="button"
             onClick={onSnapScreen}
@@ -559,7 +438,6 @@ export default function ChatInput({
             <Camera className="w-4 h-4" />
           </button>
 
-          {/* Real-time High-Accuracy Microphone Button */}
           {micSupported && (
             <button
               type="button"
@@ -569,7 +447,7 @@ export default function ChatInput({
                   ? 'bg-rose-600 text-white border-rose-400 animate-pulse shadow-lg shadow-rose-600/50 ring-2 ring-rose-400/50'
                   : 'bg-slate-800 hover:bg-slate-700/80 text-slate-300 border-slate-700/80 hover:text-white'
                 }`}
-              title={isListening ? "Listening active -------- Click to Stop (Ctrl + M)" : "Click to Start Voice Input (Ctrl + M)"}
+              title={isListening ? "Listening active (Ctrl + M to Stop)" : "Click to Start Voice Input (Ctrl + M)"}
             >
               {isListening ? (
                 <div className="flex items-center gap-1.5 px-1">
@@ -582,7 +460,6 @@ export default function ChatInput({
             </button>
           )}
 
-          {/* Textarea */}
           <textarea
             ref={textareaRef}
             rows={1}
@@ -591,14 +468,13 @@ export default function ChatInput({
             onKeyDown={handleKeyDown}
             placeholder={
               isListening
-                ? "------------Listening... Speak your question naturally (Capturing live speech)"
+                ? "Listening... Speak naturally (Groq instant active)"
                 : `Ask mentor about ${selectedLanguage} solution, dry-run, or optimization...`
             }
             disabled={isStreaming}
             className="flex-1 bg-transparent text-sm text-slate-100 placeholder-slate-500 focus:outline-none resize-none py-1.5 px-1 max-h-36 leading-relaxed"
           />
 
-          {/* Send Button */}
           <button
             type="submit"
             disabled={!text.trim() || isStreaming}
@@ -614,18 +490,15 @@ export default function ChatInput({
             {isListening && (
               <span className="flex items-center gap-1.5 text-rose-400 font-semibold">
                 <Radio className="w-3 h-3 text-rose-400 animate-pulse" />
-                <span>Listening</span>
-                {/* Live volume bar -------- shows whether mic is actually picking up sound */}
+                <span>Listening (Groq)</span>
                 <span className="flex items-end gap-[2px] h-3">
-                  {[0.25, 0.5, 0.75, 1.0].map((threshold, i) => (
+                  {[0.2, 0.4, 0.6, 0.8].map((threshold, i) => (
                     <span
                       key={i}
                       className="w-[3px] rounded-sm transition-all duration-75"
                       style={{
                         height: `${(i + 1) * 3}px`,
-                        backgroundColor: volumeLevel >= threshold
-                          ? '#f87171'   // rose-400 -------- active bar
-                          : '#3f3f46',  // zinc-700 -------- inactive bar
+                        backgroundColor: volumeLevel >= threshold ? '#f87171' : '#3f3f46',
                       }}
                     />
                   ))}
@@ -643,5 +516,3 @@ export default function ChatInput({
     </div>
   );
 }
-
-

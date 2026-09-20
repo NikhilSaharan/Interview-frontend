@@ -1,4 +1,4 @@
-﻿import { ENV } from '../config/env.config.js';
+import { ENV } from '../config/env.config.js';
 
 /**
  * Stream problem analysis via Server-Sent Events (SSE).
@@ -168,37 +168,6 @@ export async function StreamChatFollowUp({
     } else {
       if (onError) onError(err.message);
     }
-  }
-}
-
-/**
- * Transcribe spoken audio blob/base64 using backend Gemini AI.
- * Handles high-precision transcription for software engineering terms.
- */
-export async function TranscribeAudio({ base64Audio, mimeType = 'audio/wav', language = 'en-IN' }) {
-  try {
-    const response = await fetch(`${ENV.API_BASE_URL}/transcribe`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        base64_audio: base64Audio,
-        mime_type: mimeType,
-        language: language,
-      }),
-    });
-
-    if (!response.ok) {
-      const errText = await response.text();
-      throw new Error(errText || `Server returned ${response.status}`);
-    }
-
-    const data = await response.json();
-    return data.text || '';
-  } catch (err) {
-    console.warn('TranscribeAudio failed:', err);
-    return '';
   }
 }
 
