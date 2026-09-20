@@ -453,7 +453,7 @@
       <div class="header-controls">
         <!-- Glass Opacity Slider -->
         <div class="opacity-control" title="Adjust Transparency / See-Through Level ([ / ])">
-          <label for="opacitySlider">ðŸ‘ï¸</label>
+          <label for="opacitySlider" style="font-size:11px;color:#94a3b8;margin-right:2px;">Opacity</label>
           <input id="opacitySlider" class="opacity-slider" type="range" min="20" max="100" value="70" />
           <span id="opacityVal" class="opacity-val">70%</span>
         </div>
@@ -470,7 +470,7 @@
 
     <div class="action-bar">
       <button id="snapBtn" class="snap-btn">
-        ðŸ“¸ Snap & Solve Screen <kbd>Ctrl+Space</kbd>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;margin-right:6px;"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>Snap &amp; Solve Screen <kbd>Ctrl+Space</kbd>
       </button>
       <div class="status-pill">
         <span id="statusDot" class="status-dot"></span>
@@ -495,7 +495,9 @@
     </div>
 
     <div class="chat-footer">
-      <button id="micBtn" class="mic-btn" title="Voice Input with Noise Filter (Ctrl+M)">ðŸŽ™ï¸</button>
+      <button id="micBtn" class="mic-btn" title="Voice Input (Ctrl+M)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="22"></line></svg>
+      </button>
       <input id="chatInput" class="chat-input" type="text" placeholder="Ask mentor (Ctrl+M for mic)..." />
       <button id="sendBtn" class="send-btn">Send</button>
     </div>
@@ -594,27 +596,27 @@
     function createAssistantBubble() {
       const msg = document.createElement('div');
       msg.className = 'msg-assistant';
-      msg.innerHTML = '<span style="color:#818cf8; animation:pulse 1s infinite;">â— Analyzing problem with AI...</span>';
+      msg.innerHTML = '<span style="color:#818cf8; animation:pulse 1s infinite;">Analyzing problem with AI...</span>';
       chatBody.appendChild(msg);
       scrollToBottom();
       return msg;
     }
 
-    function cleanMathNotation(text) {
+        function cleanMathNotation(text) {
       if (!text) return '';
       return text
-        .replace(/\$\\rightarrow\$/g, 'â†’')
-        .replace(/\\rightarrow/g, 'â†’')
-        .replace(/\$\\leftarrow\$/g, 'â†')
-        .replace(/\\leftarrow/g, 'â†')
-        .replace(/\$\\Rightarrow\$/g, 'â‡’')
-        .replace(/\\Rightarrow/g, 'â‡’')
-        .replace(/\$\\times\$/g, 'Ã—')
-        .replace(/\\times/g, 'Ã—')
-        .replace(/\$\\dots\$/g, '...')
+        .replace(/\$\rightarrow\$/g, ' &rarr; ')
+        .replace(/\\rightarrow/g, ' &rarr; ')
+        .replace(/\$\leftarrow\$/g, ' &larr; ')
+        .replace(/\\leftarrow/g, ' &larr; ')
+        .replace(/\$\Rightarrow\$/g, ' &rArr; ')
+        .replace(/\\Rightarrow/g, ' &rArr; ')
+        .replace(/\$\times\$/g, ' &times; ')
+        .replace(/\\times/g, ' &times; ')
+        .replace(/\$\dots\$/g, '...')
         .replace(/\\dots/g, '...')
-        .replace(/\$\\approx\$/g, 'â‰ˆ')
-        .replace(/\\approx/g, 'â‰ˆ');
+        .replace(/\$\approx\$/g, ' &asymp; ')
+        .replace(/\\approx/g, ' &asymp; ');
     }
 
     function renderMarkdown(el, markdownText) {
@@ -805,7 +807,7 @@
       } catch (err) {
         console.error(err);
         showError(err.message);
-        if (bubble) bubble.innerHTML = `<span style="color:#ef4444">âš ï¸ Error: ${err.message}</span>`;
+        if (bubble) bubble.innerHTML = `<span style="color:#ef4444">&#9888; ${err.message}</span>`;
         setStatus('Ready to capture');
       } finally {
         isAnalyzing = false;
@@ -875,7 +877,7 @@
         setStatus('Ready', true);
       } catch (err) {
         showError('Chat error: ' + err.message);
-        bubble.innerHTML = `<span style="color:#ef4444">âš ï¸ ${err.message}</span>`;
+        bubble.innerHTML = `<span style="color:#ef4444">&#9888; ${err.message}</span>`;
         setStatus('Ready');
       } finally {
         isAnalyzing = false;
@@ -935,172 +937,123 @@
       'hash map', 'Big O', 'LeetCode', 'HackerRank', 'array', 'string', 'pointer',
       'recursion', 'dynamic programming', 'greedy', 'sorting', 'searching',
       'optimize', 'complexity', 'index', 'query', 'transaction', 'deadlock',
-    ];      // =========================================================================
-      // Chrome WebSpeech API (webkitSpeechRecognition) - Real-time Streaming
-      // Uses Chrome native speech recognition engine with Indian English (en-IN)
-      // =========================================================================
-      let audioContext = null;
-      let gainNode = null;
-      let analyserNode = null;
-      let animFrameId = null;
+    ];
+    // =========================================================================
+    // Speech Recognition (Chrome WebSpeech API with en-IN Indian English)
+    // =========================================================================
+    async function startListening() {
+      if (isListening) return;
 
-      function tickVolume() {
-        if (!analyserNode || !isListening) return;
-        const data = new Uint8Array(analyserNode.frequencyBinCount);
-        analyserNode.getByteFrequencyData(data);
-        animFrameId = requestAnimationFrame(tickVolume);
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        showError('Speech recognition is not supported in this browser.');
+        return;
       }
 
-      async function startListening() {
-        if (isListening) return;
+      if (recognition) {
+        try {
+          recognition.onend = null;
+          recognition.onerror = null;
+          recognition.onresult = null;
+          recognition.abort();
+        } catch(e) {}
+        recognition = null;
+      }
 
-        if (recognition) {
-          try { recognition.onend = null; recognition.onerror = null; recognition.abort(); } catch(e) {}
-          recognition = null;
-        }
+      finalTranscript = chatInput.value ? (chatInput.value.trim() + ' ') : '';
+      isListening = true;
+      micBtn.classList.add('active');
+      chatInput.placeholder = 'Listening... speak clearly (en-IN)';
 
-        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SpeechRecognition) {
-          showError('Web Speech API is not supported in this browser.');
-          return;
-        }
+      try {
+        recognition = new SpeechRecognition();
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.lang = 'en-IN';
+        recognition.maxAlternatives = 3;
 
         try {
-          // Pre-request microphone stream to ensure permission is active
-          try {
-            audioStream = await navigator.mediaDevices.getUserMedia({
-              audio: {
-                echoCancellation: true,
-                noiseSuppression: true,
-                autoGainControl: true,
-              }
-            });
-
-            // Optional Web Audio gain boost
-            try {
-              audioContext = new (window.AudioContext || window.webkitAudioContext)();
-              const source = audioContext.createMediaStreamSource(audioStream);
-              gainNode = audioContext.createGain();
-              gainNode.gain.value = 2.0;
-              analyserNode = audioContext.createAnalyser();
-              analyserNode.fftSize = 256;
-              source.connect(gainNode);
-              gainNode.connect(analyserNode);
-              tickVolume();
-            } catch (e) {
-              console.warn('AudioContext setup warning:', e);
-            }
-          } catch (micErr) {
-            console.warn('getUserMedia warning (continuing with WebSpeech):', micErr);
+          const SGL = window.SpeechGrammarList || window.webkitSpeechGrammarList;
+          if (SGL) {
+            const gl = new SGL();
+            const jsgf = '#JSGF V1.0; grammar tech; public <tech> = ' + TECH_GRAMMAR_WORDS.join(' | ') + ';';
+            gl.addFromString(jsgf, 1);
+            recognition.grammars = gl;
           }
+        } catch(ge) {}
 
-          finalTranscript = chatInput.value ? (chatInput.value.trim() + ' ') : '';
+        recognition.onstart = () => {
           isListening = true;
           micBtn.classList.add('active');
-          chatInput.placeholder = '\uD83C\uDF99\uFE0F Listening... speak clearly';
+        };
 
-          recognition = new SpeechRecognition();
-          recognition.continuous = true;
-          recognition.interimResults = true;
-          // en-IN recognizes Indian English, \'ok ok\', and Indian accent accurately
-          recognition.lang = 'en-IN';
-          recognition.maxAlternatives = 3;
-
-          try {
-            const SGL = window.SpeechGrammarList || window.webkitSpeechGrammarList;
-            if (SGL) {
-              const gl = new SGL();
-              const jsgf = '#JSGF V1.0; grammar tech; public <tech> = ' + TECH_GRAMMAR_WORDS.join(' | ') + ';';
-              gl.addFromString(jsgf, 1);
-              recognition.grammars = gl;
-            }
-          } catch(ge) {}
-
-          recognition.onstart = () => {
-            isListening = true;
-            micBtn.classList.add('active');
-          };
-
-          recognition.onresult = (event) => {
-            let interim = '';
-            for (let i = event.resultIndex; i < event.results.length; ++i) {
-              const item = event.results[i];
-              let best = item[0]?.transcript || '';
-              let bestConf = item[0]?.confidence ?? 0;
-              for (let a = 1; a < item.length; a++) {
-                if ((item[a].confidence ?? 0) > bestConf) {
-                  bestConf = item[a].confidence;
-                  best = item[a].transcript;
-                }
-              }
-              if (item.isFinal) {
-                finalTranscript += applyCorrections(best) + ' ';
-              } else {
-                interim += best;
+        recognition.onresult = (event) => {
+          let interim = '';
+          for (let i = event.resultIndex; i < event.results.length; ++i) {
+            const item = event.results[i];
+            let best = item[0]?.transcript || '';
+            let bestConf = item[0]?.confidence ?? 0;
+            for (let a = 1; a < item.length; a++) {
+              if ((item[a].confidence ?? 0) > bestConf) {
+                bestConf = item[a].confidence;
+                best = item[a].transcript;
               }
             }
-            chatInput.value = applyCorrections(finalTranscript + interim);
-          };
-
-          recognition.onerror = (event) => {
-            if (event.error === 'no-speech' || event.error === 'aborted') return;
-            if (event.error === 'audio-capture') {
-              if (isListening) setTimeout(() => { if (isListening) startListening(); }, 800);
-              return;
-            }
-            if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-              console.warn('Speech recognition denied:', event.error);
-              stopListening();
-              return;
-            }
-            console.warn('Speech recognition warning:', event.error);
-          };
-
-          recognition.onend = () => {
-            if (isListening) {
-              setTimeout(() => { if (isListening) startListening(); }, 150);
+            if (item.isFinal) {
+              finalTranscript += applyCorrections(best) + ' ';
             } else {
-              micBtn.classList.remove('active');
+              interim += best;
             }
-          };
+          }
+          chatInput.value = applyCorrections(finalTranscript + interim);
+        };
 
-          recognition.start();
-        } catch (err) {
-          console.error('Speech recognition start failed:', err);
-          showError('Microphone error: ' + err.message);
-          stopListening();
-        }
+        recognition.onerror = (event) => {
+          if (event.error === 'no-speech' || event.error === 'aborted') return;
+          if (event.error === 'audio-capture') {
+            if (isListening) setTimeout(() => { if (isListening) startListening(); }, 800);
+            return;
+          }
+          if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+            console.warn('Speech recognition not allowed or service unavailable:', event.error);
+            stopListening();
+            return;
+          }
+          console.warn('Speech recognition warning:', event.error);
+        };
+
+        recognition.onend = () => {
+          if (isListening) {
+            setTimeout(() => { if (isListening) startListening(); }, 150);
+          } else {
+            micBtn.classList.remove('active');
+          }
+        };
+
+        recognition.start();
+      } catch (err) {
+        console.error('Speech recognition start failed:', err);
+        showError('Microphone error: ' + err.message);
+        stopListening();
       }
+    }
 
-      function stopListening() {
-        isListening = false;
-        micBtn.classList.remove('active');
-        chatInput.placeholder = 'Ask follow-up (dry-run, optimize)...';
+    function stopListening() {
+      isListening = false;
+      micBtn.classList.remove('active');
+      chatInput.placeholder = 'Ask follow-up (dry-run, optimize)...';
 
-        if (animFrameId) { cancelAnimationFrame(animFrameId); animFrameId = null; }
-        if (recognition) {
-          try {
-            recognition.onend = null;
-            recognition.onerror = null;
-            recognition.onresult = null;
-            recognition.abort();
-          } catch (e) {}
-          recognition = null;
-        }
-        if (gainNode) { try { gainNode.disconnect(); } catch(e){} gainNode = null; }
-        if (analyserNode) { try { analyserNode.disconnect(); } catch(e){} analyserNode = null; }
-        if (audioContext && audioContext.state !== 'closed') {
-          try { audioContext.close(); } catch(e){}
-          audioContext = null;
-        }
-        if (audioStream) {
-          audioStream.getTracks().forEach(t => t.stop());
-          audioStream = null;
-        }
-        finalTranscript = '';
+      if (recognition) {
+        try {
+          recognition.onend = null;
+          recognition.onerror = null;
+          recognition.onresult = null;
+          recognition.abort();
+        } catch (e) {}
+        recognition = null;
       }
-
-
+      finalTranscript = '';
+    }
       function toggleListening() {
       if (isListening) stopListening();
       else startListening();
