@@ -411,10 +411,16 @@
     }
 
     .mic-btn.active {
-      background: #ef4444;
-      color: white;
-      animation: pulse 1.2s infinite;
-    }
+        background: #ef4444 !important;
+        color: #ffffff !important;
+        border-color: #f87171 !important;
+        box-shadow: 0 0 12px rgba(239, 68, 68, 0.75) !important;
+        animation: micPulse 1.2s infinite ease-in-out !important;
+      }
+      @keyframes micPulse {
+        0%, 100% { transform: scale(1); box-shadow: 0 0 8px rgba(239, 68, 68, 0.6); }
+        50% { transform: scale(1.08); box-shadow: 0 0 16px rgba(239, 68, 68, 0.95); }
+      }
 
     .error-bar {
       background: rgba(239, 68, 68, 0.85);
@@ -963,19 +969,53 @@
       'optimize', 'complexity', 'index', 'query', 'transaction', 'deadlock',
     ];
     // =========================================================================
-    // Real-Time Speech Recognition Engine (Google Speech API en-IN + WebSpeech)
-    // Works in Chrome, Edge, and Windows WebView2 Desktop Executable
+    // Real-Time Speech Recognition Engine (Google Gemini STT en-IN + Web Audio)
+    // Works flawlessly in Chrome, Edge, and Windows WebView2 Desktop Executable
     // =========================================================================
     let audioContext = null;
     let audioProcessor = null;
     let recordedSamples = [];
     let hasSpeechSinceLastChunk = false;
     let lastSpeechTime = Date.now();
-    let isTranscribing = false;
+    let audioQueue = [];
+    let isProcessingQueue = false;
 
-    // Encodes float PCM audio samples into a standard 16-bit 16kHz Mono WAV
-    function encodeWav(samples, sampleRate) {
-      const buffer = new ArrayBuffer(44 + samples.length * 2);
+    function setMicUi(active) {
+      if (!micBtn) return;
+      if (active) {
+        micBtn.classList.add("active");
+        micBtn.style.setProperty("background-color", "#ef4444", "important");
+        micBtn.style.setProperty("color", "#ffffff", "important");
+        micBtn.style.setProperty("border-color", "#f87171", "important");
+        micBtn.style.setProperty("box-shadow", "0 0 12px rgba(239, 68, 68, 0.75)", "important");
+      } else {
+        micBtn.classList.remove("active");
+        micBtn.style.backgroundColor = "";
+        micBtn.style.color = "";
+        micBtn.style.borderColor = "";
+        micBtn.style.boxShadow = "";
+      }
+    }
+
+    // Resamples Float32 audio samples and encodes into standard 16-bit 16kHz Mono WAV Blob
+    function downsampleAndEncodeWav(samples, inputSampleRate, targetSampleRate = 16000) {
+      let resampled;
+      if (inputSampleRate === targetSampleRate) {
+        resampled = samples;
+      } else {
+        const ratio = inputSampleRate / targetSampleRate;
+        const newLength = Math.round(samples.length / ratio);
+        resampled = new Float32Array(newLength);
+        for (let i = 0; i < newLength; i++) {
+          const originIdx = i * ratio;
+          const leftIdx = Math.floor(originIdx);
+          const rightIdx = Math.min(leftIdx + 1, samples.length - 1);
+          const weight = originIdx - leftIdx;
+          resampled[i] = samples[leftIdx] * (1 - weight) + samples[rightIdx] * weight;
+        }
+      }
+
+      const buffer = new ArrayBuffer(44 + resampled.length * 2);
       const view = new DataView(buffer);
 
       function writeString(view, offset, string) {
@@ -984,78 +1024,95 @@
         }
       }
 
-      writeString(view, 0, 'RIFF');
-      view.setUint32(4, 36 + samples.length * 2, true);
-      writeString(view, 8, 'WAVE');
-      writeString(view, 12, 'fmt ');
+      writeString(view, 0, "RIFF");
+      view.setUint32(4, 36 + resampled.length * 2, true);
+      writeString(view, 8, "WAVE");
+      writeString(view, 12, "fmt ");
       view.setUint32(16, 16, true);
       view.setUint16(20, 1, true); // PCM format
       view.setUint16(22, 1, true); // Mono channel
-      view.setUint32(24, sampleRate, true);
-      view.setUint32(28, sampleRate * 2, true); // Byte rate
+      view.setUint32(24, targetSampleRate, true);
+      view.setUint32(28, targetSampleRate * 2, true); // Byte rate (16000 * 1 * 2)
       view.setUint16(32, 2, true); // Block align
       view.setUint16(34, 16, true); // 16-bit
-      writeString(view, 36, 'data');
-      view.setUint32(40, samples.length * 2, true);
+      writeString(view, 36, "data");
+      view.setUint32(40, resampled.length * 2, true);
 
       let offset = 44;
-      for (let i = 0; i < samples.length; i++, offset += 2) {
-        const s = Math.max(-1, Math.min(1, samples[i]));
+      for (let i = 0; i < resampled.length; i++, offset += 2) {
+        const s = Math.max(-1, Math.min(1, resampled[i]));
         view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
       }
 
-      return new Blob([buffer], { type: 'audio/wav' });
+      return new Blob([buffer], { type: "audio/wav" });
     }
 
-    async function sendAudioForTranscription(blob) {
-      if (!blob || blob.size < 3000 || isTranscribing) return;
-      try {
-        isTranscribing = true;
-        const reader = new FileReader();
-        reader.onloadend = async () => {
-          try {
-            const base64 = (reader.result || '').toString().split(',')[1];
-            if (!base64) return;
+    async function processAudioQueue() {
+      if (isProcessingQueue || audioQueue.length === 0) return;
+      isProcessingQueue = true;
+      setStatus("Transcribing speech...", true);
 
-            const resp = await fetch(`${API}/transcribe`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                base64_audio: base64,
-                mime_type: 'audio/wav',
-                language: 'en-IN'
-              })
-            });
+      while (audioQueue.length > 0) {
+        const blob = audioQueue.shift();
+        if (!blob || blob.size < 2000) continue;
 
-            if (resp.ok) {
-              const data = await resp.json();
-              if (data && data.text && data.text.trim()) {
-                const text = applyCorrections(data.text.trim());
-                if (text) {
-                  finalTranscript += text + ' ';
-                  chatInput.value = applyCorrections(finalTranscript.trim());
-                }
+        try {
+          const base64 = await new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+              const res = (reader.result || "").toString().split(",")[1];
+              resolve(res || null);
+            };
+            reader.onerror = () => resolve(null);
+            reader.readAsDataURL(blob);
+          });
+
+          if (!base64) continue;
+
+          const resp = await fetch(`${API}/transcribe`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              base64_audio: base64,
+              mime_type: "audio/wav",
+              language: "en-IN"
+            })
+          });
+
+          if (resp.ok) {
+            const data = await resp.json();
+            if (data && data.text && data.text.trim()) {
+              const text = applyCorrections(data.text.trim());
+              if (text) {
+                finalTranscript += text + " ";
+                chatInput.value = applyCorrections(finalTranscript.trim());
               }
             }
-          } catch (err) {
-            console.warn('Transcription dispatch notice:', err);
-          } finally {
-            isTranscribing = false;
           }
-        };
-        reader.readAsDataURL(blob);
-      } catch (e) {
-        isTranscribing = false;
+        } catch (err) {
+          console.warn("Transcription queue warning:", err);
+        }
       }
+
+      isProcessingQueue = false;
+      if (isListening) setStatus("Listening (mic active)...", true);
+      else setStatus("Ready");
+    }
+
+    function sendAudioForTranscription(blob) {
+      if (!blob || blob.size < 2000) return;
+      audioQueue.push(blob);
+      processAudioQueue();
     }
 
     function flushAudioBuffer() {
       if (recordedSamples.length > 0 && audioContext) {
-        const samples = [...recordedSamples];
+        const samples = new Float32Array(recordedSamples);
         recordedSamples = [];
         hasSpeechSinceLastChunk = false;
         lastSpeechTime = Date.now();
-        const wavBlob = encodeWav(samples, audioContext.sampleRate || 16000);
+        const sampleRate = audioContext.sampleRate || 44100;
+        const wavBlob = downsampleAndEncodeWav(samples, sampleRate, 16000);
         sendAudioForTranscription(wavBlob);
       }
     }
@@ -1063,29 +1120,39 @@
     async function startListening() {
       if (isListening) return;
 
-      finalTranscript = chatInput.value ? (chatInput.value.trim() + ' ') : '';
+      finalTranscript = chatInput.value ? (chatInput.value.trim() + " ") : "";
       isListening = true;
-      micBtn.classList.add('active');
-      chatInput.placeholder = 'Listening... Speak your question (en-IN)';
+      setMicUi(true);
+      chatInput.placeholder = "Listening... Speak your question (en-IN)";
+      setStatus("Listening (mic active)...", true);
 
-      // 1. Start Web Audio Capture (Universal - Works in Desktop EXE & Browser)
+      // 1. Web Audio API Capture (Universal - Works in Desktop EXE & Browser)
       try {
-        audioStream = await navigator.mediaDevices.getUserMedia({
-          audio: {
-            channelCount: 1,
-            sampleRate: 16000,
-            echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: true
-          }
-        });
+        try {
+          audioStream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true
+            }
+          });
+        } catch (e1) {
+          console.warn("Enhanced audio constraint failed, falling back to basic audio:", e1);
+          audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        }
 
-        audioContext = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioContext.state === "suspended") {
+          await audioContext.resume();
+        }
+
         const source = audioContext.createMediaStreamSource(audioStream);
         audioProcessor = audioContext.createScriptProcessor(4096, 1, 1);
         recordedSamples = [];
         hasSpeechSinceLastChunk = false;
         lastSpeechTime = Date.now();
+
+        const sampleRate = audioContext.sampleRate || 44100;
 
         audioProcessor.onaudioprocess = (e) => {
           if (!isListening) return;
@@ -1099,14 +1166,12 @@
           for (let i = 0; i < input.length; i++) sum += Math.abs(input[i]);
           const avg = sum / input.length;
 
-          if (avg > 0.015) {
+          if (avg > 0.01) {
             hasSpeechSinceLastChunk = true;
             lastSpeechTime = Date.now();
-          } else if (hasSpeechSinceLastChunk && (Date.now() - lastSpeechTime > 1200)) {
-            // User paused speaking for 1.2s -> transcribe chunk immediately
+          } else if (hasSpeechSinceLastChunk && (Date.now() - lastSpeechTime > 900)) {
             flushAudioBuffer();
-          } else if (hasSpeechSinceLastChunk && (recordedSamples.length >= 16000 * 4)) {
-            // Max 4 seconds continuous speech -> transcribe chunk
+          } else if (hasSpeechSinceLastChunk && (recordedSamples.length >= sampleRate * 3.5)) {
             flushAudioBuffer();
           }
         };
@@ -1114,50 +1179,52 @@
         source.connect(audioProcessor);
         audioProcessor.connect(audioContext.destination);
       } catch (err) {
-        console.warn('Web Audio capture failed:', err);
+        console.warn("Web Audio capture failed:", err);
+        showError("Mic error: " + (err.message || "Microphone access denied"));
+        stopListening();
+        return;
       }
 
-      // 2. Parallel Browser WebSpeech API (ONLY in standalone browser, NEVER in Native WebView2 Desktop EXE)
-      if (!isNativeHost()) {
-        try {
-          const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-          if (SpeechRec) {
-            recognition = new SpeechRec();
-            recognition.continuous = true;
-            recognition.interimResults = true;
-            recognition.lang = 'en-IN';
+      // 2. Parallel WebSpeech API in browser if supported (runs alongside Web Audio)
+      try {
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SpeechRec && !isNativeHost()) {
+          recognition = new SpeechRec();
+          recognition.continuous = true;
+          recognition.interimResults = true;
+          recognition.lang = "en-IN";
 
-            recognition.onresult = (event) => {
-              let interim = '';
-              for (let i = event.resultIndex; i < event.results.length; ++i) {
-                const item = event.results[i];
-                if (item.isFinal) {
-                  finalTranscript += applyCorrections(item[0].transcript) + ' ';
-                } else {
-                  interim += item[0].transcript;
-                }
+          recognition.onresult = (event) => {
+            let interim = "";
+            for (let i = event.resultIndex; i < event.results.length; ++i) {
+              const item = event.results[i];
+              if (item.isFinal) {
+                finalTranscript += applyCorrections(item[0].transcript) + " ";
+              } else {
+                interim += item[0].transcript;
               }
-              chatInput.value = applyCorrections((finalTranscript + interim).trim());
-            };
+            }
+            chatInput.value = applyCorrections((finalTranscript + interim).trim());
+          };
 
-            recognition.onerror = (e) => {
-              console.warn('WebSpeech error:', e.error);
-            };
+          recognition.onerror = (e) => {
+            if (e.error === "no-speech" || e.error === "aborted") return;
+            console.warn("WebSpeech notice:", e.error);
+          };
 
-            recognition.onend = () => {};
+          recognition.onend = () => {};
 
-            try { recognition.start(); } catch(e){}
-          }
-        } catch (e) {
-          console.warn('WebSpeech init notice:', e);
+          try { recognition.start(); } catch(e){}
         }
-      }
+      } catch(e){}
     }
 
     function stopListening() {
+      if (!isListening) return;
       isListening = false;
-      micBtn.classList.remove('active');
-      chatInput.placeholder = 'Ask follow-up (dry-run, optimize)...';
+      setMicUi(false);
+      chatInput.placeholder = "Ask follow-up (dry-run, optimize)...";
+      setStatus("Ready");
 
       flushAudioBuffer();
 
@@ -1165,7 +1232,7 @@
         try { audioProcessor.disconnect(); } catch(e){}
         audioProcessor = null;
       }
-      if (audioContext && audioContext.state !== 'closed') {
+      if (audioContext && audioContext.state !== "closed") {
         try { audioContext.close(); } catch(e){}
         audioContext = null;
       }
@@ -1182,9 +1249,9 @@
         } catch (e){}
         recognition = null;
       }
-      finalTranscript = '';
     }
-      function toggleListening() {
+
+    function toggleListening() {
       if (isListening) stopListening();
       else startListening();
     }
@@ -1194,12 +1261,12 @@
     sendBtn.onclick = handleSendMessage;
     micBtn.onclick = toggleListening;
 
-    snapBtn.addEventListener('click', handleSnapAndSolve);
-    sendBtn.addEventListener('click', handleSendMessage);
-    micBtn.addEventListener('click', toggleListening);
+    snapBtn.addEventListener("click", handleSnapAndSolve);
+    sendBtn.addEventListener("click", handleSendMessage);
+    micBtn.addEventListener("click", toggleListening);
 
-    chatInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
+    chatInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
         if (isListening) stopListening();
         handleSendMessage();
       }
