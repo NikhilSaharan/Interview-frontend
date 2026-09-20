@@ -946,16 +946,24 @@
       'leetcode': 'LeetCode', 'leet code': 'LeetCode', 'hackerrank': 'HackerRank',
     };
 
-    const applyCorrections = (raw) => {
-      let text = raw;
+        const cleanTranscript = (raw) => {
+      if (!raw) return '';
+      let text = raw
+        .replace(/\d{2}:\d{2}:\d{2}[\.,]\d{3}\s*-->\s*\d{2}:\d{2}:\d{2}[\.,]\d{3}/gi, '')
+        .replace(/\d{2}:\d{2}:\d{2}[\.,]\d{3}/gi, '')
+        .replace(/\b\d{2}:\d{2}\b/gi, '')
+        .replace(/-->/g, '')
+        .replace(/WEBVTT/gi, '')
+        .replace(/<[^>]+>/g, '');
       const keys = Object.keys(TECH_CORRECTIONS).sort((a, b) => b.length - a.length);
       for (const wrong of keys) {
         const correct = TECH_CORRECTIONS[wrong];
-        const re = new RegExp(`(?<![\\w])${wrong.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w])`, 'gi');
+        const re = new RegExp("(?<![\\w])" + wrong.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![\\w])", "gi");
         text = text.replace(re, correct);
       }
       return text.replace(/  +/g, ' ').trim();
     };
+    const applyCorrections = cleanTranscript;
 
     const TECH_GRAMMAR_WORDS = [
       'React', 'Redux', 'Next.js', 'Vue.js', 'Angular', 'TypeScript', 'JavaScript',
@@ -969,7 +977,7 @@
       'optimize', 'complexity', 'index', 'query', 'transaction', 'deadlock',
     ];
     // =========================================================================
-    // Real-Time Speech Recognition Engine (Instant WebSpeech + 1.0s Fast Gemini STT)
+    // Real-Time Speech Recognition Engine (Native Windows Dictation + Instant WebSpeech)
     // =========================================================================
     let audioContext = null;
     let audioProcessor = null;
@@ -979,6 +987,7 @@
     let isTranscribingChunk = false;
     let pendingAudioChunks = [];
     let webSpeechActive = false;
+    let nativeSpeechActive = false;
 
     function setMicUi(active) {
       if (!micBtn) return;
@@ -1057,7 +1066,7 @@
     }
 
     async function dispatchAudioChunk(wavBuffer) {
-      if (!wavBuffer || wavBuffer.byteLength < 1600) return;
+      if (!wavBuffer || wavBuffer.byteLength < 1600 || nativeSpeechActive) return;
       pendingAudioChunks.push(wavBuffer);
       if (isTranscribingChunk) return;
 
@@ -1083,10 +1092,10 @@
           if (resp.ok) {
             const data = await resp.json();
             if (data && data.text && data.text.trim()) {
-              const text = applyCorrections(data.text.trim());
-              if (text && !webSpeechActive) {
+              const text = cleanTranscript(data.text.trim());
+              if (text && !webSpeechActive && !nativeSpeechActive) {
                 finalTranscript += text + " ";
-                chatInput.value = applyCorrections(finalTranscript.trim());
+                chatInput.value = cleanTranscript(finalTranscript.trim());
                 try { chatInput.dispatchEvent(new Event('input', { bubbles: true })); } catch(_) {}
               }
             }
@@ -1112,6 +1121,32 @@
       }
     }
 
+    // Wire Native Message Listener for zero-latency Windows SAPI speech dictation
+    try {
+      const webviewObj = window.chrome?.webview || window.parent?.chrome?.webview;
+      if (webviewObj) {
+        webviewObj.addEventListener('message', (e) => {
+          try {
+            let d = e.data;
+            if (typeof d === 'string') { try { d = JSON.parse(d); } catch {} }
+            if (d && d.type === 'NATIVE_SPEECH_UPDATE' && d.text) {
+              nativeSpeechActive = true;
+              const text = cleanTranscript(d.text);
+              if (text) {
+                if (d.isFinal) {
+                  finalTranscript += text + ' ';
+                  chatInput.value = cleanTranscript(finalTranscript.trim());
+                } else {
+                  chatInput.value = cleanTranscript((finalTranscript + ' ' + text).trim());
+                }
+                try { chatInput.dispatchEvent(new Event('input', { bubbles: true })); } catch(_) {}
+              }
+            }
+          } catch {}
+        });
+      }
+    } catch(e) {}
+
     async function startListening() {
       if (isListening) return;
 
@@ -1119,10 +1154,27 @@
       isListening = true;
       setMicUi(true);
       webSpeechActive = false;
+      nativeSpeechActive = false;
       chatInput.placeholder = "Listening... Speak now (instant live typing)";
       setStatus("Listening (mic active)...", true);
 
-      // 1. Instant Real-Time WebSpeech API (0ms Streaming Typing)
+      // 1. Native Windows SAPI Dictation (0ms Local Windows Speech Recognition)
+      if (isNativeHost()) {
+        try {
+          const hostSync = window.chrome?.webview?.hostObjects?.sync?.nativeHost ||
+                           window.parent?.chrome?.webview?.hostObjects?.sync?.nativeHost;
+          if (hostSync && typeof hostSync.StartSpeech === 'function') {
+            hostSync.StartSpeech();
+          } else {
+            const webviewObj = window.chrome?.webview || window.parent?.chrome?.webview;
+            if (webviewObj) webviewObj.postMessage({ type: 'START_NATIVE_SPEECH_REQUEST' });
+          }
+        } catch(e) {
+          console.warn("Native speech start notice:", e);
+        }
+      }
+
+      // 2. Instant Real-Time WebSpeech API (0ms Streaming Typing in Browser)
       try {
         const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (SpeechRec) {
@@ -1145,9 +1197,9 @@
               }
             }
             if (newlyFinal) {
-              finalTranscript += applyCorrections(newlyFinal) + " ";
+              finalTranscript += cleanTranscript(newlyFinal) + " ";
             }
-            chatInput.value = applyCorrections((finalTranscript + interim).trim());
+            chatInput.value = cleanTranscript((finalTranscript + interim).trim());
             try { chatInput.dispatchEvent(new Event('input', { bubbles: true })); } catch(_) {}
           };
 
@@ -1167,7 +1219,7 @@
         }
       } catch(e){}
 
-      // 2. High-Speed Web Audio Chunker (Ultra-Fast 1.0s Chunks)
+      // 3. High-Speed Web Audio Chunker (Fallback 1.0s Chunks)
       try {
         try {
           audioStream = await navigator.mediaDevices.getUserMedia({
@@ -1196,7 +1248,7 @@
         const sampleRate = audioContext.sampleRate || 44100;
 
         audioProcessor.onaudioprocess = (e) => {
-          if (!isListening) return;
+          if (!isListening || nativeSpeechActive) return;
           const input = e.inputBuffer.getChannelData(0);
           for (let i = 0; i < input.length; i++) {
             recordedSamples.push(input[i]);
@@ -1223,10 +1275,7 @@
         source.connect(audioProcessor);
         audioProcessor.connect(audioContext.destination);
       } catch (err) {
-        console.warn("Web Audio capture failed:", err);
-        showError("Mic error: " + (err.message || "Microphone access denied"));
-        stopListening();
-        return;
+        console.warn("Web Audio capture notice:", err);
       }
     }
 
@@ -1235,8 +1284,23 @@
       isListening = false;
       setMicUi(false);
       webSpeechActive = false;
+      nativeSpeechActive = false;
       chatInput.placeholder = "Ask follow-up (dry-run, optimize)...";
       setStatus("Ready");
+
+      // 1. Stop Native Windows SAPI Dictation
+      if (isNativeHost()) {
+        try {
+          const hostSync = window.chrome?.webview?.hostObjects?.sync?.nativeHost ||
+                           window.parent?.chrome?.webview?.hostObjects?.sync?.nativeHost;
+          if (hostSync && typeof hostSync.StopSpeech === 'function') {
+            hostSync.StopSpeech();
+          } else {
+            const webviewObj = window.chrome?.webview || window.parent?.chrome?.webview;
+            if (webviewObj) webviewObj.postMessage({ type: 'STOP_NATIVE_SPEECH_REQUEST' });
+          }
+        } catch(e) {}
+      }
 
       flushAudioBufferNow();
 
