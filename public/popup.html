@@ -531,18 +531,23 @@
     // Glass Opacity Controller
     // =========================================================================
     function setGlassOpacity(val) {
-      const clamped = Math.max(20, Math.min(100, parseInt(val, 10)));
-      const alpha = clamped / 100;
-      document.documentElement.style.setProperty('--glass-opacity', alpha);
-      document.documentElement.style.setProperty('--card-opacity', Math.max(0.4, alpha * 0.9));
-      opacitySlider.value = clamped;
-      opacityVal.textContent = clamped + '%';
-      localStorage.setItem('dsa_glass_opacity', clamped);
+      try {
+        const clamped = Math.max(20, Math.min(100, parseInt(val, 10) || 70));
+        const alpha = clamped / 100;
+        document.documentElement.style.setProperty('--glass-opacity', alpha);
+        document.documentElement.style.setProperty('--card-opacity', Math.max(0.4, alpha * 0.9));
+        if (opacitySlider) opacitySlider.value = clamped;
+        if (opacityVal) opacityVal.textContent = clamped + '%';
+        try { localStorage.setItem('dsa_glass_opacity', clamped); } catch(e){}
+      } catch(e){}
     }
 
-    // Load saved opacity
-    const savedOpacity = localStorage.getItem('dsa_glass_opacity') || 70;
-    setGlassOpacity(savedOpacity);
+    try {
+      const savedOpacity = localStorage.getItem('dsa_glass_opacity') || 70;
+      setGlassOpacity(savedOpacity);
+    } catch(e) {
+      setGlassOpacity(70);
+    }
 
     opacitySlider.addEventListener('input', (e) => setGlassOpacity(e.target.value));
 
@@ -557,17 +562,21 @@
     });
 
     // Configure marked options
-    marked.setOptions({
-      highlight: function (code, lang) {
-        if (lang && hljs.getLanguage(lang)) {
-          try {
-            return hljs.highlight(code, { language: lang }).value;
-          } catch (__) { }
-        }
-        return hljs.highlightAuto(code).value;
-      },
-      breaks: true
-    });
+    try {
+      marked.setOptions({
+        highlight: function (code, lang) {
+          if (lang && hljs.getLanguage(lang)) {
+            try {
+              return hljs.highlight(code, { language: lang }).value;
+            } catch (__) { }
+          }
+          return hljs.highlightAuto(code).value;
+        },
+        breaks: true
+      });
+    } catch(e) {
+      console.warn('marked.setOptions notice:', e);
+    }
 
     function showError(msg) {
       errorBar.textContent = msg;
@@ -653,19 +662,31 @@
     async function captureNativeScreenAsync() {
       if (!isNativeHost()) return null;
 
-      // 1. Direct COM Host Object Bridge
+      // 1. Direct COM Synchronous Host Object Bridge
+      try {
+        const hostSync = window.chrome?.webview?.hostObjects?.sync?.nativeHost ||
+                         window.parent?.chrome?.webview?.hostObjects?.sync?.nativeHost;
+        if (hostSync && typeof hostSync.CaptureScreen === 'function') {
+          const base64 = hostSync.CaptureScreen();
+          if (base64 && base64.length > 50) return base64;
+        }
+      } catch (e) {
+        console.warn('Sync HostObject notice:', e);
+      }
+
+      // 2. Direct COM Async Host Object Bridge
       try {
         const hostObj = window.chrome?.webview?.hostObjects?.nativeHost || 
                         window.parent?.chrome?.webview?.hostObjects?.nativeHost;
-        if (hostObj) {
+        if (hostObj && typeof hostObj.CaptureScreen === 'function') {
           const base64 = await hostObj.CaptureScreen();
           if (base64 && base64.length > 50) return base64;
         }
       } catch (e) {
-        console.warn('HostObject failed in popup:', e);
+        console.warn('Async HostObject notice:', e);
       }
 
-      // 2. WebMessage fallback
+      // 3. WebMessage fallback
       return new Promise((resolve) => {
         const requestId = 'pop_' + Math.random().toString(36).substring(2, 9);
         const webviewObj = window.chrome?.webview || window.parent?.chrome?.webview;
@@ -719,10 +740,13 @@
           if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
             throw new Error('Browser screen sharing is not supported.');
           }
-          myStream.getVideoTracks()[0].onended = () => {
-            myStream = null;
-            setStatus('Screen sharing stopped');
-          };
+          myStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+          if (myStream && myStream.getVideoTracks().length > 0) {
+            myStream.getVideoTracks()[0].onended = () => {
+              myStream = null;
+              setStatus('Screen sharing stopped');
+            };
+          }
         }
 
         const track = myStream.getVideoTracks()[0];
@@ -1169,7 +1193,11 @@
       else startListening();
     }
 
-    // Event Listeners
+    // Direct and AddEventListener attachment
+    snapBtn.onclick = handleSnapAndSolve;
+    sendBtn.onclick = handleSendMessage;
+    micBtn.onclick = toggleListening;
+
     snapBtn.addEventListener('click', handleSnapAndSolve);
     sendBtn.addEventListener('click', handleSendMessage);
     micBtn.addEventListener('click', toggleListening);
