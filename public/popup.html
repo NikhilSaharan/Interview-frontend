@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 
 <head>
@@ -453,7 +453,7 @@
       <div class="header-controls">
         <!-- Glass Opacity Slider -->
         <div class="opacity-control" title="Adjust Transparency / See-Through Level ([ / ])">
-          <label for="opacitySlider">👁️</label>
+          <label for="opacitySlider">ðŸ‘ï¸</label>
           <input id="opacitySlider" class="opacity-slider" type="range" min="20" max="100" value="70" />
           <span id="opacityVal" class="opacity-val">70%</span>
         </div>
@@ -470,7 +470,7 @@
 
     <div class="action-bar">
       <button id="snapBtn" class="snap-btn">
-        📸 Snap & Solve Screen <kbd>Ctrl+Space</kbd>
+        ðŸ“¸ Snap & Solve Screen <kbd>Ctrl+Space</kbd>
       </button>
       <div class="status-pill">
         <span id="statusDot" class="status-dot"></span>
@@ -495,7 +495,7 @@
     </div>
 
     <div class="chat-footer">
-      <button id="micBtn" class="mic-btn" title="Voice Input with Noise Filter (Ctrl+M)">🎙️</button>
+      <button id="micBtn" class="mic-btn" title="Voice Input with Noise Filter (Ctrl+M)">ðŸŽ™ï¸</button>
       <input id="chatInput" class="chat-input" type="text" placeholder="Ask mentor (Ctrl+M for mic)..." />
       <button id="sendBtn" class="send-btn">Send</button>
     </div>
@@ -594,7 +594,7 @@
     function createAssistantBubble() {
       const msg = document.createElement('div');
       msg.className = 'msg-assistant';
-      msg.innerHTML = '<span style="color:#818cf8; animation:pulse 1s infinite;">● Analyzing problem with AI...</span>';
+      msg.innerHTML = '<span style="color:#818cf8; animation:pulse 1s infinite;">â— Analyzing problem with AI...</span>';
       chatBody.appendChild(msg);
       scrollToBottom();
       return msg;
@@ -603,18 +603,18 @@
     function cleanMathNotation(text) {
       if (!text) return '';
       return text
-        .replace(/\$\\rightarrow\$/g, '→')
-        .replace(/\\rightarrow/g, '→')
-        .replace(/\$\\leftarrow\$/g, '←')
-        .replace(/\\leftarrow/g, '←')
-        .replace(/\$\\Rightarrow\$/g, '⇒')
-        .replace(/\\Rightarrow/g, '⇒')
-        .replace(/\$\\times\$/g, '×')
-        .replace(/\\times/g, '×')
+        .replace(/\$\\rightarrow\$/g, 'â†’')
+        .replace(/\\rightarrow/g, 'â†’')
+        .replace(/\$\\leftarrow\$/g, 'â†')
+        .replace(/\\leftarrow/g, 'â†')
+        .replace(/\$\\Rightarrow\$/g, 'â‡’')
+        .replace(/\\Rightarrow/g, 'â‡’')
+        .replace(/\$\\times\$/g, 'Ã—')
+        .replace(/\\times/g, 'Ã—')
         .replace(/\$\\dots\$/g, '...')
         .replace(/\\dots/g, '...')
-        .replace(/\$\\approx\$/g, '≈')
-        .replace(/\\approx/g, '≈');
+        .replace(/\$\\approx\$/g, 'â‰ˆ')
+        .replace(/\\approx/g, 'â‰ˆ');
     }
 
     function renderMarkdown(el, markdownText) {
@@ -805,7 +805,7 @@
       } catch (err) {
         console.error(err);
         showError(err.message);
-        if (bubble) bubble.innerHTML = `<span style="color:#ef4444">⚠️ Error: ${err.message}</span>`;
+        if (bubble) bubble.innerHTML = `<span style="color:#ef4444">âš ï¸ Error: ${err.message}</span>`;
         setStatus('Ready to capture');
       } finally {
         isAnalyzing = false;
@@ -875,7 +875,7 @@
         setStatus('Ready', true);
       } catch (err) {
         showError('Chat error: ' + err.message);
-        bubble.innerHTML = `<span style="color:#ef4444">⚠️ ${err.message}</span>`;
+        bubble.innerHTML = `<span style="color:#ef4444">âš ï¸ ${err.message}</span>`;
         setStatus('Ready');
       } finally {
         isAnalyzing = false;
@@ -884,78 +884,34 @@
     }
 
     // =========================================================================
-    // Technical term corrections — fixes common STT misrecognitions for Indian
-    // English speakers talking about tech.
+    // Technical term corrections
     // =========================================================================
     const TECH_CORRECTIONS = {
-      // React / Frontend
-      'reactly': 'React',
-      'react.js': 'React.js',
-      'react js': 'React JS',
-      'reacts': 'React',
-      'redux': 'Redux',
-      'reduct': 'Redux',
-      'read ux': 'Redux',
-      'redox': 'Redux',
-      're ducks': 'Redux',
-      'next.js': 'Next.js',
-      'next js': 'Next.js',
-      'view.js': 'Vue.js',
-      'view js': 'Vue.js',
-      'angular js': 'Angular',
-      'type script': 'TypeScript',
-      'typescript': 'TypeScript',
-      'javascript': 'JavaScript',
-      'java script': 'JavaScript',
-      'graphql': 'GraphQL',
-      'graph ql': 'GraphQL',
-      // .NET / C#
-      'c sharp': 'C#',
-      'c. sharp': 'C#',
-      'see sharp': 'C#',
-      'shehar': 'C#',
-      'punjab state': '',
-      'dot net': '.NET',
-      '.net': '.NET',
-      'asp.net': 'ASP.NET',
-      'asp dot net': 'ASP.NET',
-      'entity framework': 'Entity Framework',
-      'linq': 'LINQ',
-      // Java / Backend
-      'spring boot': 'Spring Boot',
-      'spring mvc': 'Spring MVC',
-      'java': 'Java',
-      'python': 'Python',
-      'node.js': 'Node.js',
-      'node js': 'Node.js',
-      'express js': 'Express.js',
-      // DB / Infra
-      'my sql': 'MySQL',
-      'mysql': 'MySQL',
-      'postgres': 'PostgreSQL',
-      'post gres': 'PostgreSQL',
-      'mongo db': 'MongoDB',
-      'mongodb': 'MongoDB',
-      'redis': 'Redis',
-      'docker': 'Docker',
-      'kubernetes': 'Kubernetes',
-      'k8s': 'K8s',
-      'api': 'API',
-      'rest api': 'REST API',
-      'git hub': 'GitHub',
-      'github': 'GitHub',
-      'git': 'Git',
-      // CS concepts
-      'big o': 'Big-O',
-      'o of n': 'O(n)',
-      'o of log n': 'O(log n)',
-      'linked list': 'linked list',
-      'binary tree': 'binary tree',
-      'hashmaps': 'hash map',
-      'hash map': 'hash map',
-      'leetcode': 'LeetCode',
-      'leet code': 'LeetCode',
-      'hackerrank': 'HackerRank',
+      'reactly': 'React', 'react.js': 'React.js', 'react js': 'React JS',
+      'reacts': 'React', 'redux': 'Redux', 'reduct': 'Redux',
+      'read ux': 'Redux', 'redox': 'Redux', 're ducks': 'Redux',
+      'next.js': 'Next.js', 'next js': 'Next.js',
+      'view.js': 'Vue.js', 'view js': 'Vue.js', 'angular js': 'Angular',
+      'type script': 'TypeScript', 'typescript': 'TypeScript',
+      'javascript': 'JavaScript', 'java script': 'JavaScript',
+      'graphql': 'GraphQL', 'graph ql': 'GraphQL',
+      'c sharp': 'C#', 'c. sharp': 'C#', 'see sharp': 'C#', 'shehar': 'C#',
+      'punjab state': '', 'dot net': '.NET', '.net': '.NET',
+      'asp.net': 'ASP.NET', 'asp dot net': 'ASP.NET',
+      'entity framework': 'Entity Framework', 'linq': 'LINQ',
+      'spring boot': 'Spring Boot', 'spring mvc': 'Spring MVC',
+      'java': 'Java', 'python': 'Python',
+      'node.js': 'Node.js', 'node js': 'Node.js', 'express js': 'Express.js',
+      'my sql': 'MySQL', 'mysql': 'MySQL',
+      'postgres': 'PostgreSQL', 'post gres': 'PostgreSQL',
+      'mongo db': 'MongoDB', 'mongodb': 'MongoDB',
+      'redis': 'Redis', 'docker': 'Docker', 'kubernetes': 'Kubernetes',
+      'k8s': 'K8s', 'api': 'API', 'rest api': 'REST API',
+      'git hub': 'GitHub', 'github': 'GitHub', 'git': 'Git',
+      'big o': 'Big-O', 'o of n': 'O(n)', 'o of log n': 'O(log n)',
+      'linked list': 'linked list', 'binary tree': 'binary tree',
+      'hashmaps': 'hash map', 'hash map': 'hash map',
+      'leetcode': 'LeetCode', 'leet code': 'LeetCode', 'hackerrank': 'HackerRank',
     };
 
     const applyCorrections = (raw) => {
@@ -981,21 +937,143 @@
       'optimize', 'complexity', 'index', 'query', 'transaction', 'deadlock',
     ];
 
+    // =========================================================================
+    // Hybrid Speech Engine
+    // PRIMARY: Chrome WebSpeech API (webkitSpeechRecognition) - real-time
+    // FALLBACK: MediaRecorder + Gemini /transcribe API (for WebView2)
+    // =========================================================================
+    let mediaRecorder = null;
     let audioContext = null;
     let gainNode = null;
     let analyserNode = null;
     let animFrameId = null;
+    let audioChunks = [];
+    let lastSpeechTime = Date.now();
+    let hasSpeechSinceLastChunk = false;
+    let recordingStartTime = Date.now();
+    let isTranscribing = false;
+    let usingWebSpeech = false;
+
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const res = reader.result;
+          resolve(typeof res === 'string' ? (res.split(',')[1] || '') : '');
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    async function transcribeAudioBlob(blob) {
+      if (!blob || blob.size < 1000) return;
+      try {
+        isTranscribing = true;
+        const base64 = await blobToBase64(blob);
+        if (!base64) return;
+        const mime = blob.type || 'audio/webm';
+        const resp = await fetch(`${API}/transcribe`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ base64_audio: base64, mime_type: mime })
+        });
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data && data.text && data.text.trim()) {
+            const transcript = applyCorrections(data.text.trim());
+            if (transcript) {
+              finalTranscript += transcript + ' ';
+              chatInput.value = applyCorrections(finalTranscript.trim());
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('Transcription error:', err);
+      } finally {
+        isTranscribing = false;
+      }
+    }
+
+    function sliceAndTranscribe() {
+      hasSpeechSinceLastChunk = false;
+      lastSpeechTime = Date.now();
+      recordingStartTime = Date.now();
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        try { mediaRecorder.stop(); } catch(e) {}
+      }
+    }
 
     function tickVolume() {
       if (!analyserNode || !isListening) return;
       const data = new Uint8Array(analyserNode.frequencyBinCount);
       analyserNode.getByteFrequencyData(data);
+      const avg = data.reduce((s, v) => s + v, 0) / data.length;
+
+      // VAD only for MediaRecorder fallback mode
+      if (!usingWebSpeech && mediaRecorder) {
+        if (avg > 12) {
+          lastSpeechTime = Date.now();
+          hasSpeechSinceLastChunk = true;
+        } else if (hasSpeechSinceLastChunk && (Date.now() - lastSpeechTime > 1200)) {
+          sliceAndTranscribe();
+        } else if (hasSpeechSinceLastChunk && (Date.now() - recordingStartTime > 6000)) {
+          sliceAndTranscribe();
+        }
+      }
       animFrameId = requestAnimationFrame(tickVolume);
     }
 
-    async function setupAudioGain() {
+    function startMediaRecorderFallback() {
+      if (!audioStream || !audioStream.active) return;
       try {
-        if (audioStream && audioStream.active) return;
+        let mimeType = 'audio/webm';
+        if (typeof MediaRecorder !== 'undefined') {
+          if (!MediaRecorder.isTypeSupported('audio/webm')) {
+            if (MediaRecorder.isTypeSupported('audio/mp4')) mimeType = 'audio/mp4';
+            else if (MediaRecorder.isTypeSupported('audio/ogg')) mimeType = 'audio/ogg';
+            else mimeType = '';
+          }
+          mediaRecorder = mimeType
+            ? new MediaRecorder(audioStream, { mimeType })
+            : new MediaRecorder(audioStream);
+          audioChunks = [];
+          mediaRecorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) audioChunks.push(e.data);
+          };
+          mediaRecorder.onstop = () => {
+            const chunks = [...audioChunks];
+            audioChunks = [];
+            const mime = mediaRecorder.mimeType || mimeType || 'audio/webm';
+            const blob = new Blob(chunks, { type: mime });
+            if (isListening && audioStream && audioStream.active) {
+              try {
+                mediaRecorder.start();
+                recordingStartTime = Date.now();
+                lastSpeechTime = Date.now();
+              } catch (e) {}
+            }
+            if (blob.size >= 1000) transcribeAudioBlob(blob);
+          };
+          mediaRecorder.start();
+          recordingStartTime = Date.now();
+          lastSpeechTime = Date.now();
+        }
+      } catch (e) {
+        console.warn('MediaRecorder fallback failed:', e);
+      }
+    }
+
+    async function startListening() {
+      if (isListening) return;
+
+      if (recognition) {
+        try { recognition.onend = null; recognition.abort(); } catch(e) {}
+        recognition = null;
+      }
+
+      try {
+        // Get microphone stream (needed for both engines)
         audioStream = await navigator.mediaDevices.getUserMedia({
           audio: {
             echoCancellation: true,
@@ -1006,27 +1084,147 @@
           }
         });
 
-        audioContext = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
-        const source = audioContext.createMediaStreamSource(audioStream);
-        gainNode = audioContext.createGain();
-        gainNode.gain.value = 2.5; // 2.5x gain amplification
-        analyserNode = audioContext.createAnalyser();
-        analyserNode.fftSize = 256;
+        finalTranscript = chatInput.value ? (chatInput.value.trim() + ' ') : '';
+        isListening = true;
+        micBtn.classList.add('active');
+        chatInput.placeholder = '\uD83C\uDF99\uFE0F Listening... speak clearly';
 
-        source.connect(gainNode);
-        gainNode.connect(analyserNode);
-        analyserNode.connect(audioContext.destination);
+        // Setup Web Audio API for gain boost + volume analysis
+        try {
+          audioContext = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+          const source = audioContext.createMediaStreamSource(audioStream);
+          gainNode = audioContext.createGain();
+          gainNode.gain.value = 2.5;
+          analyserNode = audioContext.createAnalyser();
+          analyserNode.fftSize = 256;
+          source.connect(gainNode);
+          gainNode.connect(analyserNode);
+          analyserNode.connect(audioContext.destination);
+          tickVolume();
+        } catch (e) {
+          console.warn('AudioContext setup warning:', e);
+        }
 
-        tickVolume();
+        // Try Chrome Web Speech API first (real-time, uses Chrome tokens)
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let webSpeechStarted = false;
+
+        if (SpeechRecognition) {
+          try {
+            recognition = new SpeechRecognition();
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            recognition.lang = 'en-US';
+            recognition.maxAlternatives = 3;
+
+            try {
+              const SGL = window.SpeechGrammarList || window.webkitSpeechGrammarList;
+              if (SGL) {
+                const gl = new SGL();
+                const jsgf = `#JSGF V1.0; grammar tech; public <tech> = ${TECH_GRAMMAR_WORDS.join(' | ')};`;
+                gl.addFromString(jsgf, 1);
+                recognition.grammars = gl;
+              }
+            } catch(ge) {}
+
+            recognition.onstart = () => {
+              usingWebSpeech = true;
+              webSpeechStarted = true;
+            };
+
+            recognition.onresult = (event) => {
+              let interim = '';
+              for (let i = event.resultIndex; i < event.results.length; ++i) {
+                const item = event.results[i];
+                let best = item[0]?.transcript || '';
+                let bestConf = item[0]?.confidence ?? 0;
+                for (let a = 1; a < item.length; a++) {
+                  if ((item[a].confidence ?? 0) > bestConf) {
+                    bestConf = item[a].confidence;
+                    best = item[a].transcript;
+                  }
+                }
+                if (item.isFinal) {
+                  finalTranscript += applyCorrections(best) + ' ';
+                } else {
+                  interim += best;
+                }
+              }
+              chatInput.value = applyCorrections(finalTranscript + interim);
+            };
+
+            recognition.onerror = (event) => {
+              if (event.error === 'no-speech') return;
+              if (event.error === 'aborted') return;
+              if (event.error === 'audio-capture') {
+                if (isListening) setTimeout(() => { if (isListening) startListening(); }, 800);
+                return;
+              }
+              if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+                console.warn('WebSpeech denied, falling back to Gemini STT');
+                usingWebSpeech = false;
+                recognition = null;
+                startMediaRecorderFallback();
+                return;
+              }
+              console.warn('Speech recognition warning:', event.error);
+            };
+
+            recognition.onend = () => {
+              if (isListening) {
+                setTimeout(() => { if (isListening) startListening(); }, 150);
+              } else {
+                micBtn.classList.remove('active');
+              }
+            };
+
+            recognition.start();
+
+            // Wait briefly to see if WebSpeech actually fires onstart
+            await new Promise(r => setTimeout(r, 600));
+            if (!webSpeechStarted) {
+              console.warn('WebSpeech did not start, falling back to Gemini STT');
+              try { recognition.abort(); } catch(e) {}
+              recognition = null;
+              usingWebSpeech = false;
+              startMediaRecorderFallback();
+            }
+          } catch (e) {
+            console.warn('WebSpeech failed:', e);
+            recognition = null;
+            usingWebSpeech = false;
+            startMediaRecorderFallback();
+          }
+        } else {
+          console.warn('No WebSpeech API, using Gemini STT');
+          usingWebSpeech = false;
+          startMediaRecorderFallback();
+        }
       } catch (err) {
-        console.warn('Audio setup warning:', err);
+        console.error('Microphone access failed:', err);
+        showError('Microphone error: ' + err.message);
+        stopListening();
       }
     }
 
-    function teardownAudio() {
-      if (animFrameId) {
-        cancelAnimationFrame(animFrameId);
-        animFrameId = null;
+    function stopListening() {
+      isListening = false;
+      micBtn.classList.remove('active');
+      chatInput.placeholder = 'Ask follow-up (dry-run, optimize)...';
+
+      if (animFrameId) { cancelAnimationFrame(animFrameId); animFrameId = null; }
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        try { mediaRecorder.stop(); } catch(e) {}
+      }
+      mediaRecorder = null;
+      if (recognition) {
+        try {
+          recognition.onend = null;
+          recognition.onerror = null;
+          recognition.onresult = null;
+          recognition.abort();
+        } catch (e) {}
+        recognition = null;
       }
       if (gainNode) { try { gainNode.disconnect(); } catch(e){} gainNode = null; }
       if (analyserNode) { try { analyserNode.disconnect(); } catch(e){} analyserNode = null; }
@@ -1038,126 +1236,7 @@
         audioStream.getTracks().forEach(t => t.stop());
         audioStream = null;
       }
-    }
-
-    function startListening() {
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRecognition) {
-        showError('Speech recognition is not supported in this browser.');
-        return;
-      }
-
-      if (recognition) {
-        try {
-          recognition.onend = null;
-          recognition.abort();
-        } catch(e) {}
-        recognition = null;
-      }
-
-      try {
-        recognition = new SpeechRecognition();
-        recognition.continuous = true;
-        recognition.interimResults = true;
-        recognition.lang = 'en-IN';
-        recognition.maxAlternatives = 3;
-
-        const SpeechGrammarList = window.SpeechGrammarList || window.webkitSpeechGrammarList;
-        if (SpeechGrammarList) {
-          try {
-            const grammarList = new SpeechGrammarList();
-            const jsgf = `#JSGF V1.0; grammar tech; public <tech> = ${TECH_GRAMMAR_WORDS.join(' | ')};`;
-            grammarList.addFromString(jsgf, 1);
-            recognition.grammars = grammarList;
-          } catch(grammarErr) { }
-        }
-
-        finalTranscript = chatInput.value ? (chatInput.value.trim() + ' ') : '';
-        isListening = true;
-        micBtn.classList.add('active');
-        chatInput.placeholder = '🎙️ Listening... speak clearly';
-
-        setupAudioGain();
-
-        recognition.onstart = () => {
-          isListening = true;
-          micBtn.classList.add('active');
-        };
-
-        recognition.onresult = (event) => {
-          let interim = '';
-          for (let i = event.resultIndex; i < event.results.length; ++i) {
-            const item = event.results[i];
-            let bestTranscript = item[0]?.transcript || '';
-            if (item.length > 1) {
-              for (let a = 0; a < item.length; a++) {
-                if (item[a].confidence > (item[0]?.confidence || 0)) {
-                  bestTranscript = item[a].transcript;
-                }
-              }
-            }
-
-            if (item.isFinal) {
-              const corrected = applyCorrections(bestTranscript);
-              finalTranscript += corrected + ' ';
-            } else {
-              interim += bestTranscript;
-            }
-          }
-
-          const combined = applyCorrections(finalTranscript + interim);
-          chatInput.value = combined;
-        };
-
-        recognition.onerror = (event) => {
-          // 'no-speech' is not a fatal error — user just paused. Don't stop listening.
-          if (event.error === 'no-speech') return;
-          // 'aborted' happens when we deliberately stop — ignore
-          if (event.error === 'aborted') return;
-          // 'not-allowed' = permission denied — notify and stop
-          if (event.error === 'not-allowed') {
-            console.warn('Microphone permission denied');
-            stopListening();
-            return;
-          }
-          console.warn('Speech recognition warning:', event.error);
-        };
-
-        recognition.onend = () => {
-          // If still in listening mode, restart a fresh instance after a tiny gap
-          if (isListening) {
-            setTimeout(() => {
-              if (isListening) startListening();
-            }, 150);
-          } else {
-            micBtn.classList.remove('active');
-          }
-        };
-
-        recognition.start();
-      } catch (err) {
-        console.warn('Failed to start speech recognition:', err);
-        stopListening();
-      }
-    }
-
-    function stopListening() {
-      isListening = false;
-      micBtn.classList.remove('active');
-      chatInput.placeholder = 'Ask follow-up (dry-run, optimize)...';
-
-      teardownAudio();
-
-      if (recognition) {
-        try {
-          recognition.onend = null;
-          recognition.onerror = null;
-          recognition.onresult = null;
-          recognition.abort();
-        } catch (e) {}
-        recognition = null;
-      }
-
+      usingWebSpeech = false;
       finalTranscript = '';
     }
 
