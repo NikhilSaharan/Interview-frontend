@@ -361,7 +361,7 @@ export default function ChatInput({
         const recognition = new SpeechRecognition();
         recognition.continuous = true;
         recognition.interimResults = true;
-        recognition.lang = 'en-US';
+        recognition.lang = 'en-IN';
         recognition.maxAlternatives = 3;
 
         try {
@@ -643,4 +643,5 @@ export default function ChatInput({
     </div>
   );
 }
+
 
