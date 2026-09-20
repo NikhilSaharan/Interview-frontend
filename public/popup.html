@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 
 <head>
@@ -982,9 +982,9 @@
     const cleanTranscript = (raw) => {
       if (!raw) return '';
       let text = raw
-        .replace(/\d{2}:\d{2}:\d{2}[\.,]\d{3}\s*-->\s *\d{ 2}: \d{ 2}: \d{ 2}[\.,]\d{ 3} / gi, '')
-        .replace(/\d{2}:\d{2}:\d{2}[\.,]\d{3}/gi, '')
-        .replace(/\b\d{2}:\d{2}\b/gi, '')
+        .replace(new RegExp('\\d{2}:\\d{2}:\\d{2}[\\.,]\\d{3}\\s*-->\\s*\\d{2}:\\d{2}:\\d{2}[\\.,]\\d{3}', 'gi'), '')
+        .replace(new RegExp('\\d{2}:\\d{2}:\\d{2}[\\.,]\\d{3}', 'gi'), '')
+        .replace(new RegExp('\\b\\d{2}:\\d{2}\\b', 'gi'), '')
         .replace(/-->/g, '')
         .replace(/WEBVTT/gi, '')
         .replace(/<[^>]+>/g, '');
