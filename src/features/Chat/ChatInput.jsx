@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+﻿import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
   Send,
   Camera,
@@ -23,7 +23,7 @@ function blobToBase64(blob) {
 }
 
 // ---------------------------------------------------------------------------
-// Technical term corrections — fixes common STT misrecognitions for Indian
+// Technical term corrections --- fixes common STT misrecognitions for Indian
 // English speakers talking about tech. Add more pairs as you discover them.
 // Key = what the recognizer heard (lowercase), Value = correct term
 // ---------------------------------------------------------------------------
@@ -54,7 +54,7 @@ const TECH_CORRECTIONS = {
   'c. sharp': 'C#',
   'see sharp': 'C#',
   'shehar': 'C#',       // common Indian STT misread of C#
-  'punjab state': '',   // noise artifact — remove
+  'punjab state': '',   // noise artifact --- remove
   'dot net': '.NET',
   '.net': '.NET',
   'asp.net': 'ASP.NET',
@@ -115,7 +115,7 @@ const applyCorrections = (raw) => {
 
 // ---------------------------------------------------------------------------
 // Technical terms grammar hint list for SpeechGrammarList API
-// This hints the recognizer about expected vocabulary — improves accuracy
+// This hints the recognizer about expected vocabulary --- improves accuracy
 // for domain-specific terms significantly
 // ---------------------------------------------------------------------------
 
@@ -569,7 +569,7 @@ export default function ChatInput({
                   ? 'bg-rose-600 text-white border-rose-400 animate-pulse shadow-lg shadow-rose-600/50 ring-2 ring-rose-400/50'
                   : 'bg-slate-800 hover:bg-slate-700/80 text-slate-300 border-slate-700/80 hover:text-white'
                 }`}
-              title={isListening ? "Listening active â€” Click to Stop (Ctrl + M)" : "Click to Start Voice Input (Ctrl + M)"}
+              title={isListening ? "Listening active -------- Click to Stop (Ctrl + M)" : "Click to Start Voice Input (Ctrl + M)"}
             >
               {isListening ? (
                 <div className="flex items-center gap-1.5 px-1">
@@ -591,7 +591,7 @@ export default function ChatInput({
             onKeyDown={handleKeyDown}
             placeholder={
               isListening
-                ? "ðŸŽ™ï¸ Listening... Speak your question naturally (Capturing live speech)"
+                ? "------------Listening... Speak your question naturally (Capturing live speech)"
                 : `Ask mentor about ${selectedLanguage} solution, dry-run, or optimization...`
             }
             disabled={isStreaming}
@@ -615,7 +615,7 @@ export default function ChatInput({
               <span className="flex items-center gap-1.5 text-rose-400 font-semibold">
                 <Radio className="w-3 h-3 text-rose-400 animate-pulse" />
                 <span>Listening</span>
-                {/* Live volume bar â€” shows whether mic is actually picking up sound */}
+                {/* Live volume bar -------- shows whether mic is actually picking up sound */}
                 <span className="flex items-end gap-[2px] h-3">
                   {[0.25, 0.5, 0.75, 1.0].map((threshold, i) => (
                     <span
@@ -624,8 +624,8 @@ export default function ChatInput({
                       style={{
                         height: `${(i + 1) * 3}px`,
                         backgroundColor: volumeLevel >= threshold
-                          ? '#f87171'   // rose-400 â€” active bar
-                          : '#3f3f46',  // zinc-700 â€” inactive bar
+                          ? '#f87171'   // rose-400 -------- active bar
+                          : '#3f3f46',  // zinc-700 -------- inactive bar
                       }}
                     />
                   ))}
