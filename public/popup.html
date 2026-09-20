@@ -1086,6 +1086,7 @@
               if (text) {
                 finalTranscript += text + " ";
                 chatInput.value = applyCorrections(finalTranscript.trim());
+                try { chatInput.dispatchEvent(new Event('input', { bubbles: true })); } catch(_) {}
               }
             }
           }
@@ -1251,19 +1252,33 @@
       }
     }
 
-    function toggleListening() {
+    let lastToggleTime = 0;
+    function toggleListening(e) {
+      if (e) {
+        try { e.preventDefault(); e.stopPropagation(); } catch(_) {}
+      }
+      const now = Date.now();
+      if (now - lastToggleTime < 300) return; // Prevent double trigger
+      lastToggleTime = now;
+
       if (isListening) stopListening();
       else startListening();
     }
 
-    // Direct and AddEventListener attachment
-    snapBtn.onclick = handleSnapAndSolve;
-    sendBtn.onclick = handleSendMessage;
-    micBtn.onclick = toggleListening;
+    // Single click listeners (prevent duplicate event triggering)
+    snapBtn.onclick = (e) => {
+      if (e) { try { e.preventDefault(); } catch(_) {} }
+      handleSnapAndSolve();
+    };
 
-    snapBtn.addEventListener("click", handleSnapAndSolve);
-    sendBtn.addEventListener("click", handleSendMessage);
-    micBtn.addEventListener("click", toggleListening);
+    sendBtn.onclick = (e) => {
+      if (e) { try { e.preventDefault(); } catch(_) {} }
+      handleSendMessage();
+    };
+
+    micBtn.onclick = (e) => {
+      toggleListening(e);
+    };
 
     chatInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
