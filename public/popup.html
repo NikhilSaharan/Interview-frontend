@@ -368,6 +368,35 @@
     }
 
     /* Footer */
+        /* Active Document Badge */
+    .doc-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      border-radius: 12px;
+      font-size: 10px;
+      color: #6ee7b7;
+      font-family: monospace;
+      max-width: 150px;
+    }
+    .doc-badge-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .doc-badge-close {
+      background: none;
+      border: none;
+      color: #6ee7b7;
+      cursor: pointer;
+      font-size: 12px;
+      padding: 0 2px;
+      line-height: 1;
+    }
+
     .chat-footer {
       padding: 8px 10px;
       background: rgba(15, 23, 42, 0.75);
@@ -510,6 +539,11 @@
           <circle cx="12" cy="13" r="4"></circle>
         </svg>Snap &amp; Solve Screen <kbd>Ctrl+Space</kbd>
       </button>
+            <div id="docBadge" class="doc-badge" style="display:none;" title="Active Document Context">
+        <span class="status-dot active"></span>
+        <span id="docBadgeName" class="doc-badge-name"></span>
+        <button id="docBadgeRemove" class="doc-badge-close" title="Remove attached document">&times;</button>
+      </div>
       <div class="status-pill">
         <span id="statusDot" class="status-dot"></span>
         <span id="statusText">Ready to capture screen</span>
@@ -533,6 +567,17 @@
     </div>
 
     <div class="chat-footer">
+            <button id="docBtn" class="mic-btn" title="Upload Resume or Project Document (.pdf, .md, .txt, image, .docx)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="16" y1="13" x2="8" y2="13"></line>
+          <line x1="16" y1="17" x2="8" y2="17"></line>
+          <polyline points="10 9 9 9 8 9"></polyline>
+        </svg>
+      </button>
+      <input type="file" id="docFileInput" accept=".pdf,.md,.markdown,.txt,.json,.yaml,.yml,.png,.jpg,.jpeg,.webp,.csv,.docx,.doc" style="display:none;" />
       <button id="micBtn" class="mic-btn" title="Voice Input (Ctrl+M)">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
           stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;">
@@ -547,7 +592,7 @@
   </div>
 
   <script>
-    const API = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+    const API = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.protocol === 'file:' || !window.location.hostname)
       ? 'http://localhost:5059/nijex/chat'
       : 'https://interview-backend-lr88.onrender.com/nijex/chat';
     let sessionId = null;
@@ -555,6 +600,124 @@
     let myStream = null;
 
     const snapBtn = document.getElementById('snapBtn');
+    let activeDocument = null;
+    const docBtn = document.getElementById('docBtn');
+    const docFileInput = document.getElementById('docFileInput');
+    const docBadge = document.getElementById('docBadge');
+    const docBadgeName = document.getElementById('docBadgeName');
+    const docBadgeRemove = document.getElementById('docBadgeRemove');
+
+    docBtn.addEventListener('click', () => {
+      if (isAnalyzing) return;
+      docFileInput.click();
+    });
+
+    docBadgeRemove.addEventListener('click', (e) => {
+      e.stopPropagation();
+      activeDocument = null;
+      docBadge.style.display = 'none';
+      docBtn.style.borderColor = 'rgba(255, 255, 255, 0.12)';
+      docBtn.style.color = '#94a3b8';
+    });
+
+    docFileInput.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const fileName = file.name;
+      const ext = fileName.substring(fileName.lastIndexOf('.')).toLowerCase();
+      const mimeType = file.type || '';
+      const isText = ext === '.md' || ext === '.txt' || ext === '.json' || ext === '.yaml' || ext === '.yml' || ext === '.csv' || ext === '.markdown' || mimeType.startsWith('text/') || mimeType === 'application/json';
+
+      const lower = fileName.toLowerCase();
+      const docType = (lower.includes('resume') || lower.includes('cv')) ? 'resume' : (lower.includes('project') || lower.includes('spec') || lower.includes('architecture') || lower.includes('design')) ? 'project' : 'document';
+
+      appendUserMessage(`📄 Uploaded Document: ${fileName}`);
+
+      isAnalyzing = true;
+      sendBtn.disabled = true;
+      setStatus('Indexing document with AI...', true);
+
+      const bubble = createAssistantBubble();
+      let rawContent = '';
+
+      const processPayload = async (textContent, fileBase64) => {
+        try {
+          const res = await fetch(`${API}/upload-context-stream`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              session_id: sessionId,
+              file_name: fileName,
+              mime_type: mimeType || (ext === '.pdf' ? 'application/pdf' : 'text/plain'),
+              text_content: textContent,
+              file_base64: fileBase64,
+              document_type: docType,
+              target_language: langSelect.value
+            })
+          });
+
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = '';
+
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split('\n');
+            buffer = lines.pop() || '';
+
+            for (const line of lines) {
+              const trimmed = line.trim();
+              if (trimmed.startsWith('data: ')) {
+                const rawData = trimmed.slice(6);
+                try {
+                  const data = JSON.parse(rawData);
+                  if (data.sessionId && !sessionId) {
+                    sessionId = data.sessionId;
+                  }
+                  if (data.chunk) {
+                    rawContent += data.chunk;
+                    renderMarkdown(bubble, rawContent);
+                  }
+                } catch (err) {
+                  rawContent += rawData;
+                  renderMarkdown(bubble, rawContent);
+                }
+              }
+            }
+          }
+
+          activeDocument = { fileName, docType };
+          docBadge.style.display = 'inline-flex';
+          docBadgeName.textContent = fileName;
+          docBtn.style.borderColor = '#10b981';
+          docBtn.style.color = '#34d399';
+          setStatus('Document locked into session context', true);
+        } catch (err) {
+          showError('Upload error: ' + err.message);
+          bubble.innerHTML = `<span style="color:#ef4444">&#9888; ${err.message}</span>`;
+          setStatus('Ready');
+        } finally {
+          isAnalyzing = false;
+          sendBtn.disabled = false;
+          e.target.value = '';
+        }
+      };
+
+      if (isText) {
+        const reader = new FileReader();
+        reader.onload = (evt) => processPayload(evt.target.result, null);
+        reader.readAsText(file);
+      } else {
+        const reader = new FileReader();
+        reader.onload = (evt) => processPayload(null, evt.target.result);
+        reader.readAsDataURL(file);
+      }
+    });
     const chatBody = document.getElementById('chatBody');
     const chatInput = document.getElementById('chatInput');
     const sendBtn = document.getElementById('sendBtn');
