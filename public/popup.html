@@ -367,6 +367,151 @@
       color: white;
     }
 
+    
+    /* Header Action Buttons */
+    .hdr-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .hdr-btn:hover {
+      background: rgba(51, 65, 85, 0.9);
+      border-color: rgba(99, 102, 241, 0.5);
+      color: #ffffff;
+    }
+    .hdr-btn-primary {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.85), rgba(139, 92, 246, 0.85));
+      border-color: rgba(165, 180, 252, 0.3);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(99, 102, 241, 0.25);
+    }
+    .hdr-btn-primary:hover {
+      opacity: 0.92;
+      box-shadow: 0 0 12px rgba(99, 102, 241, 0.45);
+      transform: translateY(-0.5px);
+    }
+
+    /* Sessions Drawer / Overlay */
+    .sessions-drawer {
+      position: absolute;
+      top: 46px;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(10, 15, 26, 0.96);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      z-index: 100;
+      display: none;
+      flex-direction: column;
+      padding: 12px;
+      animation: fadeIn 0.15s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .sessions-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      margin-bottom: 10px;
+      flex-shrink: 0;
+    }
+    .sessions-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #f1f5f9;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .sessions-list {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 2px;
+    }
+    .sessions-list::-webkit-scrollbar {
+      width: 4px;
+    }
+    .sessions-list::-webkit-scrollbar-thumb {
+      background: rgba(51, 65, 85, 0.5);
+      border-radius: 2px;
+    }
+    .session-card {
+      padding: 10px 12px;
+      background: rgba(30, 41, 59, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      transition: all 0.15s ease;
+    }
+    .session-card:hover {
+      background: rgba(51, 65, 85, 0.7);
+      border-color: rgba(99, 102, 241, 0.4);
+      transform: translateX(2px);
+    }
+    .session-card.active {
+      border-color: #10b981;
+      background: rgba(16, 185, 129, 0.12);
+    }
+    .session-card-info {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .session-card-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #f8fafc;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .session-card-meta {
+      font-size: 10px;
+      color: #94a3b8;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 3px;
+    }
+    .session-card-delete {
+      background: none;
+      border: none;
+      color: #64748b;
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 4px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.15s ease;
+    }
+    .session-card-delete:hover {
+      color: #f43f5e;
+      background: rgba(244, 63, 94, 0.15);
+    }
+
     /* Footer */
         /* Active Document Badge */
     .doc-badge {
@@ -513,6 +658,22 @@
       </div>
 
       <div class="header-controls">
+        <!-- + New Chat Button -->
+        <button id="newChatBtn" class="hdr-btn hdr-btn-primary" title="Start a fresh chat (+ New Session)">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="display:inline-block;vertical-align:middle;">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span>New Chat</span>
+        </button>
+
+        <!-- Past Chats Switcher Button -->
+        <button id="historyBtn" class="hdr-btn" title="View & switch past chat sessions">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:inline-block;vertical-align:middle;">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span id="historyBtnText">Chats</span>
+        </button>
         <!-- Glass Opacity Slider -->
         <div class="opacity-control" title="Adjust Transparency / See-Through Level ([ / ])">
           <label for="opacitySlider" style="font-size:11px;color:#94a3b8;margin-right:2px;">Opacity</label>
@@ -528,6 +689,23 @@
           <option value="Java">Java</option>
         </select>
       </div>
+    </div>
+
+    <!-- Sessions Drawer / Overlay -->
+    <div id="sessionsDrawer" class="sessions-drawer">
+      <div class="sessions-header">
+        <div class="sessions-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:inline-block;vertical-align:middle;">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span>Chat Sessions History</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button id="drawerNewChatBtn" class="hdr-btn hdr-btn-primary" title="Start fresh session">+ New Chat</button>
+          <button id="closeDrawerBtn" class="hdr-btn" title="Close" style="font-size:14px;padding:2px 8px;">&times;</button>
+        </div>
+      </div>
+      <div id="sessionsList" class="sessions-list"></div>
     </div>
 
     <div class="action-bar">
@@ -596,10 +774,259 @@
       ? 'http://localhost:5059/nijex/chat'
       : 'https://interview-backend-lr88.onrender.com/nijex/chat';
     let sessionId = null;
+
+    // =========================================================================
+    // 🗂️ SESSION MANAGEMENT & CONTEXT ISOLATION
+    // =========================================================================
+    const SESSIONS_STORAGE_KEY = 'nijex_popup_sessions_v1';
+    const ACTIVE_SESSION_KEY = 'nijex_popup_active_session_id';
+
+    let sessions = [];
+    let currentSession = null;
+
+    function loadSessionsFromStorage() {
+      try {
+        const raw = localStorage.getItem(SESSIONS_STORAGE_KEY);
+        sessions = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(sessions)) sessions = [];
+      } catch (e) {
+        sessions = [];
+      }
+    }
+
+    function saveSessionsToStorage() {
+      try {
+        localStorage.setItem(SESSIONS_STORAGE_KEY, JSON.stringify(sessions));
+        if (currentSession) {
+          localStorage.setItem(ACTIVE_SESSION_KEY, currentSession.id);
+        }
+      } catch (e) {
+        console.warn('Storage save notice:', e);
+      }
+      updateHistoryBtnCount();
+    }
+
+    function updateHistoryBtnCount() {
+      const btn = document.getElementById('historyBtnText');
+      if (btn) {
+        btn.textContent = sessions.length > 0 ? `Chats (${sessions.length})` : 'Chats';
+      }
+    }
+
+    function createNewSession(targetLanguage = null) {
+      const newId = 'sess_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
+      const session = {
+        id: newId,
+        title: 'New Chat',
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+        targetLanguage: targetLanguage || (langSelect ? langSelect.value : 'C#'),
+        activeDocument: null,
+        messages: []
+      };
+      sessions.unshift(session);
+      currentSession = session;
+      sessionId = session.id;
+      activeDocument = null;
+
+      saveSessionsToStorage();
+      renderActiveSessionChat();
+      closeSessionsDrawer();
+      setStatus('Ready (Fresh Session)');
+      return session;
+    }
+
+    function switchToSession(targetId) {
+      const found = sessions.find(s => s.id === targetId);
+      if (!found) return;
+      currentSession = found;
+      sessionId = found.id;
+      activeDocument = found.activeDocument || null;
+
+      if (found.targetLanguage && langSelect) {
+        langSelect.value = found.targetLanguage;
+      }
+
+      saveSessionsToStorage();
+      renderActiveSessionChat();
+      closeSessionsDrawer();
+      setStatus('Ready');
+    }
+
+    function deleteSession(targetId, e) {
+      if (e) e.stopPropagation();
+      sessions = sessions.filter(s => s.id !== targetId);
+      if (currentSession && currentSession.id === targetId) {
+        if (sessions.length > 0) {
+          switchToSession(sessions[0].id);
+        } else {
+          createNewSession();
+        }
+      } else {
+        saveSessionsToStorage();
+        renderSessionsList();
+      }
+    }
+
+    function renderActiveSessionChat() {
+      chatBody.innerHTML = '';
+
+      if (activeDocument && activeDocument.fileName) {
+        docBadge.style.display = 'inline-flex';
+        docBadgeName.textContent = activeDocument.fileName;
+        docBtn.style.borderColor = '#10b981';
+        docBtn.style.color = '#34d399';
+      } else {
+        docBadge.style.display = 'none';
+        docBtn.style.borderColor = 'rgba(255, 255, 255, 0.12)';
+        docBtn.style.color = '#94a3b8';
+      }
+
+      if (!currentSession || !currentSession.messages || currentSession.messages.length === 0) {
+        chatBody.innerHTML = `
+          <div class="welcome" style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;min-height:280px;text-align:center;">
+            <img src="/logo.png" alt="NJ" style="width:76px;height:auto;margin-bottom:14px;filter:drop-shadow(0 6px 20px rgba(6,182,212,0.5));">
+            <h2 style="font-size:22px;font-weight:800;background:linear-gradient(to right,#22d3ee,#2dd4bf,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:4px;letter-spacing:-0.5px;">Welcome to NJ.</h2>
+            <p style="font-size:13px;font-weight:600;letter-spacing:0.3px;background:linear-gradient(to right,#a5f3fc,#6ee7b7);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Research. Reason. Build.</p>
+          </div>
+        `;
+        return;
+      }
+
+      for (const msg of currentSession.messages) {
+        if (msg.role === 'user') {
+          const el = document.createElement('div');
+          el.className = 'msg-user';
+          el.textContent = msg.text;
+          chatBody.appendChild(el);
+        } else if (msg.role === 'assistant') {
+          const el = document.createElement('div');
+          el.className = 'msg-assistant';
+          renderMarkdown(el, msg.text);
+          chatBody.appendChild(el);
+        }
+      }
+      scrollToBottom();
+    }
+
+    function pushUserMessageToSession(text) {
+      if (!currentSession) {
+        createNewSession();
+      }
+      currentSession.messages.push({ role: 'user', text: text });
+      if (currentSession.title === 'New Chat') {
+        const clean = text.replace(/^📄 Uploaded Document:\s*/, '').trim();
+        currentSession.title = clean.length > 32 ? clean.substring(0, 32) + '...' : clean;
+      }
+      currentSession.updatedAt = Date.now();
+      if (langSelect) currentSession.targetLanguage = langSelect.value;
+      saveSessionsToStorage();
+    }
+
+    function pushAssistantMessageToSession(text) {
+      if (!currentSession) {
+        createNewSession();
+      }
+      currentSession.messages.push({ role: 'assistant', text: text });
+      currentSession.updatedAt = Date.now();
+      saveSessionsToStorage();
+    }
+
+    function openSessionsDrawer() {
+      renderSessionsList();
+      const drawer = document.getElementById('sessionsDrawer');
+      if (drawer) drawer.style.display = 'flex';
+    }
+
+    function closeSessionsDrawer() {
+      const drawer = document.getElementById('sessionsDrawer');
+      if (drawer) drawer.style.display = 'none';
+    }
+
+    function renderSessionsList() {
+      const listEl = document.getElementById('sessionsList');
+      if (!listEl) return;
+      listEl.innerHTML = '';
+
+      if (sessions.length === 0) {
+        listEl.innerHTML = `<div style="text-align:center;padding:40px 10px;color:#64748b;font-size:12px;">No saved chats yet.<br>Click <b>+ New Chat</b> to begin!</div>`;
+        return;
+      }
+
+      sessions.forEach(sess => {
+        const card = document.createElement('div');
+        const isActive = currentSession && currentSession.id === sess.id;
+        card.className = `session-card ${isActive ? 'active' : ''}`;
+
+        const dateStr = new Date(sess.updatedAt || sess.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const msgCount = (sess.messages && sess.messages.length) || 0;
+        const docTag = (sess.activeDocument && sess.activeDocument.fileName) ? ` • 📄 ${sess.activeDocument.fileName}` : '';
+
+        card.innerHTML = `
+          <div class="session-card-info">
+            <div class="session-card-title">${escapeHtml(sess.title || 'Untitled Chat')}</div>
+            <div class="session-card-meta">
+              <span>${dateStr}</span>
+              <span>•</span>
+              <span>${msgCount} msgs</span>
+              <span>•</span>
+              <span>${escapeHtml(sess.targetLanguage || 'C#')}</span>
+              ${docTag ? `<span style="color:#34d399;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(docTag)}</span>` : ''}
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            ${isActive ? `<span style="font-size:9.5px;color:#10b981;font-weight:700;background:rgba(16,185,129,0.15);padding:2px 6px;border-radius:4px;">ACTIVE</span>` : ''}
+            <button class="session-card-delete" title="Delete this chat">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+              </svg>
+            </button>
+          </div>
+        `;
+
+        card.onclick = () => switchToSession(sess.id);
+        const delBtn = card.querySelector('.session-card-delete');
+        if (delBtn) {
+          delBtn.onclick = (e) => deleteSession(sess.id, e);
+        }
+
+        listEl.appendChild(card);
+      });
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
     let isAnalyzing = false;
     let myStream = null;
 
     const snapBtn = document.getElementById('snapBtn');
+
+    // Drawer & New Chat Event Listeners
+    const newChatBtn = document.getElementById('newChatBtn');
+    const drawerNewChatBtn = document.getElementById('drawerNewChatBtn');
+    const historyBtn = document.getElementById('historyBtn');
+    const closeDrawerBtn = document.getElementById('closeDrawerBtn');
+
+    if (newChatBtn) newChatBtn.onclick = () => createNewSession();
+    if (drawerNewChatBtn) drawerNewChatBtn.onclick = () => createNewSession();
+    if (historyBtn) historyBtn.onclick = () => openSessionsDrawer();
+    if (closeDrawerBtn) closeDrawerBtn.onclick = () => closeSessionsDrawer();
+
+    // Initialize session system on load
+    loadSessionsFromStorage();
+    const lastActiveId = localStorage.getItem(ACTIVE_SESSION_KEY);
+    if (lastActiveId && sessions.some(s => s.id === lastActiveId)) {
+      switchToSession(lastActiveId);
+    } else if (sessions.length > 0) {
+      switchToSession(sessions[0].id);
+    } else {
+      createNewSession();
+    }
+
     let activeDocument = null;
     const docBtn = document.getElementById('docBtn');
     const docFileInput = document.getElementById('docFileInput');
@@ -613,6 +1040,7 @@
     });
 
     docBadgeRemove.addEventListener('click', (e) => {
+      if (currentSession) { currentSession.activeDocument = null; saveSessionsToStorage(); }
       e.stopPropagation();
       activeDocument = null;
       docBadge.style.display = 'none';
@@ -696,6 +1124,9 @@
           docBadgeName.textContent = fileName;
           docBtn.style.borderColor = '#10b981';
           docBtn.style.color = '#34d399';
+          pushUserMessageToSession(`📄 Uploaded Document: ${fileName}`);
+          pushAssistantMessageToSession(rawContent);
+          if (currentSession) { currentSession.activeDocument = activeDocument; saveSessionsToStorage(); }
           setStatus('Document locked into session context', true);
         } catch (err) {
           showError('Upload error: ' + err.message);
@@ -1029,6 +1460,8 @@
           }
         }
 
+        pushUserMessageToSession('📸 Snap & Solve Screen');
+        pushAssistantMessageToSession(rawContent);
         setStatus('Ready for follow-ups', true);
       } catch (err) {
         console.error(err);
@@ -1050,6 +1483,7 @@
 
       chatInput.value = '';
       appendUserMessage(text);
+      pushUserMessageToSession(text);
 
       isAnalyzing = true;
       sendBtn.disabled = true;
@@ -1100,6 +1534,7 @@
             }
           }
         }
+        pushAssistantMessageToSession(rawContent);
         setStatus('Ready', true);
       } catch (err) {
         showError('Chat error: ' + err.message);
