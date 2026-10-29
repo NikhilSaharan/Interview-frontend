@@ -10,7 +10,8 @@ import {
   GetSessionDetails as fetchSessionDetails, 
   DeleteSession as deleteSession, 
   StreamProblemAnalysis as streamAnalyzeProblem, 
-  StreamChatFollowUp as streamChatFollowUp 
+  StreamChatFollowUp as streamChatFollowUp,
+  StreamDocumentContext as streamDocumentContext
 } from './services/api';
 import { 
   CaptureScreenFrame as captureCurrentScreenFrame,
@@ -95,6 +96,7 @@ export default function App() {
   const [sessions, setSessions] = useState([]);
   const [currentSessionId, setCurrentSessionId] = useState(null);
   const [messages, setMessages] = useState([]);
+  const [activeDocument, setActiveDocument] = useState(null);
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamingContent, setStreamingContent] = useState('');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -222,6 +224,7 @@ export default function App() {
     if (activeStreamerRef.current) activeStreamerRef.current.abort();
     setCurrentSessionId(null);
     setMessages([]);
+    setActiveDocument(null);
     setStreamingContent('');
     setIsStreaming(false);
     setErrorMessage(null);
@@ -236,9 +239,18 @@ export default function App() {
       if (activeStreamerRef.current) activeStreamerRef.current.abort();
       const details = await fetchSessionDetails(sessionId);
       if (details) {
-        setCurrentSessionId(details.sessionId);
-        setSelectedLanguage(details.targetLanguage || selectedLanguage);
+        setCurrentSessionId(details.sessionId || details.session_id);
+        setSelectedLanguage(details.targetLanguage || details.target_language || selectedLanguage);
         setMessages(details.messages || []);
+        if (details.documentName || details.document_name) {
+          setActiveDocument({
+            fileName: details.documentName || details.document_name,
+            documentType: details.documentType || details.document_type || 'document',
+            mimeType: details.documentMimeType || details.document_mime_type
+          });
+        } else {
+          setActiveDocument(null);
+        }
         setStreamingContent('');
         setIsStreaming(false);
         setErrorMessage(null);
@@ -420,6 +432,105 @@ export default function App() {
     });
   };
 
+  /**
+   * Upload Document (Resume, Project documentation, Tech spec, PDF, Markdown, Text, Image)
+   */
+  const handleUploadDocument = async ({ fileName, mimeType, textContent, fileBase64 }) => {
+    try {
+      setErrorMessage(null);
+      const lower = fileName.toLowerCase();
+      const inferredType = (lower.includes('resume') || lower.includes('cv') || lower.includes('curriculum'))
+        ? 'resume'
+        : (lower.includes('project') || lower.includes('architecture') || lower.includes('spec') || lower.includes('design') || lower.includes('readme'))
+          ? 'project'
+          : 'document';
+
+      const userMsg = {
+        role: 'user',
+        text: `Uploaded Document: ${fileName}`,
+        documentName: fileName,
+        documentType: inferredType,
+        timestamp: new Date().toISOString()
+      };
+
+      setMessages((prev) => [...prev, userMsg]);
+      setStreamingContent('');
+      setIsStreaming(true);
+
+      setActiveDocument({
+        fileName,
+        documentType: inferredType,
+        mimeType
+      });
+
+      if (abortControllerRef.current) abortControllerRef.current.abort();
+      abortControllerRef.current = new AbortController();
+
+      if (activeStreamerRef.current) activeStreamerRef.current.abort();
+      activeStreamerRef.current = createSmoothStreamer(
+        (displayed) => setStreamingContent(displayed),
+        (finalText) => {
+          setIsStreaming(false);
+          setMessages((prev) => [
+            ...prev,
+            {
+              role: 'model',
+              text: finalText,
+              timestamp: new Date().toISOString()
+            }
+          ]);
+          setStreamingContent('');
+          loadHealthAndSessions();
+          try {
+            confetti({ particleCount: 30, spread: 50, origin: { y: 0.7 } });
+          } catch (e) {}
+        }
+      );
+
+      await streamDocumentContext({
+        sessionId: currentSessionId,
+        fileName,
+        mimeType,
+        textContent,
+        fileBase64,
+        documentType: inferredType,
+        targetLanguage: selectedLanguage,
+        onInit: (meta) => {
+          if (meta.sessionId && !currentSessionId) {
+            setCurrentSessionId(meta.sessionId);
+          }
+          if (meta.documentType) {
+            setActiveDocument((prev) => ({
+              ...(prev || { fileName, mimeType }),
+              documentType: meta.documentType
+            }));
+          }
+        },
+        onChunk: (chunk) => activeStreamerRef.current?.append(chunk),
+        onError: (err) => {
+          activeStreamerRef.current?.abort();
+          setErrorMessage(err);
+          setIsStreaming(false);
+        },
+        onDone: () => {
+          activeStreamerRef.current?.complete();
+        },
+        signal: abortControllerRef.current.signal
+      });
+    } catch (err) {
+      console.error('Document upload failed:', err);
+      setErrorMessage(`Document Upload: ${err.message || 'Processing failed'}`);
+      setIsStreaming(false);
+    }
+  };
+
+  /**
+   * Remove active document context from session
+   */
+  const handleRemoveDocument = () => {
+    setActiveDocument(null);
+  };
+
   return (
     <div className="h-screen w-screen flex bg-[#080c14] text-slate-100 overflow-hidden font-sans">
       
@@ -452,6 +563,7 @@ export default function App() {
             selectedLanguage={selectedLanguage}
             isStreamConnected={streamConnected}
             onOpenAdmin={() => setIsAdminOpen(true)}
+            activeDocument={activeDocument}
           />
 
           {/* Error Alert Bar */}
@@ -477,6 +589,9 @@ export default function App() {
           <ChatInput
             onSendMessage={handleSendMessage}
             onSnapScreen={handleSnapScreen}
+            onUploadDocument={handleUploadDocument}
+            activeDocument={activeDocument}
+            onRemoveDocument={handleRemoveDocument}
             isStreaming={isStreaming}
             selectedLanguage={selectedLanguage}
             hasMessages={messages.length > 0}

@@ -8,7 +8,8 @@ import {
   ShieldCheck,
   Shield,
   X,
-  Minus
+  Minus,
+  FileText
 } from 'lucide-react';
 import { isNativeHostAvailable } from '../../services/screen.service';
 
@@ -20,7 +21,8 @@ export default function TopNavbar({
   isStreaming, 
   selectedLanguage, 
   isStreamConnected,
-  onOpenAdmin 
+  onOpenAdmin,
+  activeDocument
 }) {
   const isDesktopExe = isNativeHostAvailable();
 
@@ -66,6 +68,18 @@ export default function TopNavbar({
 
       {/* Right: Screen Link & Actions */}
       <div className="flex items-center gap-2.5">
+
+        {/* Active Document Context Chip */}
+        {activeDocument && (
+          <div 
+            className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-950/60 to-slate-900 border border-emerald-500/30 text-emerald-300 text-xs font-medium shadow-sm"
+            title={`Active Context: ${activeDocument.fileName} (${activeDocument.documentType || 'document'})`}
+          >
+            <FileText className="w-3.5 h-3.5 text-emerald-400" />
+            <span className="truncate max-w-[140px] font-mono">{activeDocument.fileName}</span>
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse ml-0.5" />
+          </div>
+        )}
 
         {/* Link Screen Button / Status */}
         {isDesktopExe ? (

@@ -9,7 +9,8 @@ import {
   User, 
   Eye, 
   ZoomIn,
-  Monitor
+  Monitor,
+  FileText
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
@@ -164,6 +165,17 @@ export default function ChatView({
               : 'bg-slate-900/90 border border-slate-800 text-slate-200 rounded-bl-sm flex-1'
           }`}>
             
+            {/* User Document Attachment Badge */}
+            {msg.documentName && (
+              <div className="mb-2.5 inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-indigo-950/70 border border-indigo-400/40 text-xs font-semibold text-indigo-100 shadow-sm backdrop-blur-sm">
+                <FileText className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                <span className="truncate max-w-[220px] font-mono">{msg.documentName}</span>
+                <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-indigo-900/80 text-emerald-300 border border-emerald-500/30">
+                  {msg.documentType === 'resume' ? '📄 Resume' : msg.documentType === 'project' ? '📁 Project' : '📑 Document'}
+                </span>
+              </div>
+            )}
+
             {/* User Screenshot Attachment */}
             {msg.imageBase64 && (
               <div className="mb-3 relative group inline-block rounded-xl overflow-hidden border border-white/20 shadow-md max-w-xs cursor-pointer" onClick={() => setZoomedImage(msg.imageBase64)}>

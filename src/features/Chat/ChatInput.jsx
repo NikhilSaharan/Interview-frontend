@@ -4,7 +4,10 @@ import {
   Camera,
   Sparkles,
   Mic,
-  Radio
+  Radio,
+  FileText,
+  Paperclip,
+  X
 } from 'lucide-react';
 
 const GROQ_API_KEY = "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";
@@ -125,6 +128,9 @@ const SUGGESTIONS = [
 export default function ChatInput({
   onSendMessage,
   onSnapScreen,
+  onUploadDocument,
+  activeDocument,
+  onRemoveDocument,
   isStreaming,
   selectedLanguage,
   hasMessages
@@ -134,8 +140,65 @@ export default function ChatInput({
   const [micSupported, setMicSupported] = useState(true);
   const [volumeLevel, setVolumeLevel] = useState(0);
 
+  const fileInputRef = useRef(null);
   const textareaRef = useRef(null);
   const isListeningRef = useRef(false);
+
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const fileName = file.name;
+    const extension = fileName.substring(fileName.lastIndexOf('.')).toLowerCase();
+    const mimeType = file.type || '';
+
+    // Check if it's text-based (.md, .txt, .json, .csv, .js, .ts, .cs, .py, etc.)
+    const isTextBased =
+      extension === '.md' ||
+      extension === '.txt' ||
+      extension === '.json' ||
+      extension === '.csv' ||
+      extension === '.markdown' ||
+      extension === '.yaml' ||
+      extension === '.yml' ||
+      mimeType.startsWith('text/') ||
+      mimeType === 'application/json';
+
+    if (isTextBased) {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const textContent = event.target?.result;
+        if (onUploadDocument) {
+          onUploadDocument({
+            fileName,
+            mimeType: mimeType || 'text/plain',
+            textContent: typeof textContent === 'string' ? textContent : '',
+            fileBase64: null,
+            file
+          });
+        }
+      };
+      reader.readAsText(file);
+    } else {
+      // Binary / PDF / Images / Word
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const dataUrl = event.target?.result;
+        if (onUploadDocument) {
+          onUploadDocument({
+            fileName,
+            mimeType: mimeType || (extension === '.pdf' ? 'application/pdf' : 'application/octet-stream'),
+            textContent: null,
+            fileBase64: typeof dataUrl === 'string' ? dataUrl : null,
+            file
+          });
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    e.target.value = '';
+  };
   const audioContextRef = useRef(null);
   const mediaStreamRef = useRef(null);
   const scriptProcessorRef = useRef(null);
@@ -402,13 +465,54 @@ export default function ChatInput({
     target.style.height = `${Math.min(target.scrollHeight, 140)}px`;
   };
 
+  const currentSuggestions = activeDocument
+    ? (activeDocument.documentType === 'resume'
+        ? [
+            { label: 'Walk through my resume', text: 'Give me a confident, natural Indian English walkthrough of my background and projects based on my resume.' },
+            { label: 'Top questions on my resume', text: 'What are the 3 hardest technical and architectural questions an interviewer will ask from my resume? Give short answers.' },
+            { label: 'Explain my top project', text: 'How should I explain the architecture, tech choices, and toughest challenges of my top project from my resume?' },
+            { label: 'Defend tech choices', text: 'Why did we pick the technologies mentioned in my resume over their alternatives? Explain the tradeoffs.' }
+          ]
+        : [
+            { label: 'Explain project architecture', text: 'Explain the complete end-to-end architecture, data flow, and tech stack choices of this project in detail.' },
+            { label: 'Why this tech stack?', text: 'Why was this specific tech stack chosen over alternatives in this project? Explain the tradeoffs.' },
+            { label: 'Toughest challenge', text: 'What failure scenarios, scaling bottlenecks, or tough bugs should I describe when asked about this project?' },
+            { label: 'Spoken interview script', text: 'Give me the exact 8-12 sentence spoken script to describe this project to an interviewer.' }
+          ]
+      )
+    : SUGGESTIONS;
+
   return (
     <div className="p-4 border-t border-slate-800/80 bg-slate-950/80 backdrop-blur-xl flex-shrink-0">
       <div className="max-w-4xl mx-auto flex flex-col gap-2.5">
 
+        {/* Active Document Badge */}
+        {activeDocument && (
+          <div className="flex items-center justify-between px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-emerald-950/70 to-slate-900 border border-emerald-500/40 text-emerald-200 text-xs shadow-lg backdrop-blur-md">
+            <div className="flex items-center gap-2.5 truncate">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse flex-shrink-0" />
+              <FileText className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+              <span className="font-semibold text-emerald-300 truncate max-w-[200px] sm:max-w-xs">{activeDocument.fileName}</span>
+              <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-emerald-900/60 text-emerald-300 border border-emerald-500/30">
+                {activeDocument.documentType === 'resume' ? '📄 Resume Loaded' : activeDocument.documentType === 'project' ? '📁 Project Spec' : '📑 Context Active'}
+              </span>
+            </div>
+            {onRemoveDocument && (
+              <button
+                type="button"
+                onClick={onRemoveDocument}
+                className="p-1 rounded-lg text-emerald-400/70 hover:text-white hover:bg-emerald-900/50 transition-colors ml-2"
+                title="Remove attached document from context"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        )}
+
         {hasMessages && !isStreaming && (
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs no-scrollbar">
-            {SUGGESTIONS.map((item, idx) => (
+            {currentSuggestions.map((item, idx) => (
               <button
                 key={idx}
                 onClick={() => handleSuggestion(item.text)}
@@ -437,6 +541,28 @@ export default function ChatInput({
           >
             <Camera className="w-4 h-4" />
           </button>
+
+          {/* Upload Resume or Project File Button */}
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isStreaming}
+            className={`p-2 rounded-xl border transition-all flex-shrink-0 disabled:opacity-40 ${
+              activeDocument
+                ? 'bg-emerald-950/70 hover:bg-emerald-900/70 text-emerald-300 border-emerald-500/40 ring-1 ring-emerald-500/30'
+                : 'bg-slate-800 hover:bg-emerald-600/30 text-emerald-400 border-slate-700/80 hover:border-emerald-500/40'
+            }`}
+            title="Upload Resume or Project Document (.pdf, .md, .txt, image, docx)"
+          >
+            <FileText className="w-4 h-4" />
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".pdf,.md,.markdown,.txt,.json,.yaml,.yml,.png,.jpg,.jpeg,.webp,.csv,.docx,.doc"
+            className="hidden"
+            onChange={handleFileChange}
+          />
 
           {micSupported && (
             <button
