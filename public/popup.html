@@ -106,7 +106,40 @@
     .header-controls {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
+    }
+
+    /* Header Action Buttons */
+    .hdr-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .hdr-btn:hover {
+      background: rgba(51, 65, 85, 0.9);
+      border-color: rgba(99, 102, 241, 0.5);
+      color: #ffffff;
+    }
+    .hdr-btn-primary {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.85), rgba(139, 92, 246, 0.85));
+      border-color: rgba(165, 180, 252, 0.3);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(99, 102, 241, 0.25);
+    }
+    .hdr-btn-primary:hover {
+      opacity: 0.92;
+      box-shadow: 0 0 12px rgba(99, 102, 241, 0.45);
+      transform: translateY(-0.5px);
     }
 
     /* Opacity / Transparency Slider */
@@ -131,7 +164,7 @@
     }
 
     .opacity-slider {
-      width: 65px;
+      width: 60px;
       height: 4px;
       accent-color: #6366f1;
       cursor: pointer;
@@ -155,250 +188,6 @@
       font-weight: 600;
       outline: none;
       cursor: pointer;
-    }
-
-    /* Action Bar */
-    .action-bar {
-      padding: 8px 12px;
-      background: rgba(15, 23, 42, 0.55);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-      flex-shrink: 0;
-    }
-
-    .snap-btn {
-      width: 100%;
-      background: linear-gradient(135deg, rgba(99, 102, 241, 0.9) 0%, rgba(139, 92, 246, 0.9) 50%, rgba(236, 72, 153, 0.9) 100%);
-      color: white;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-weight: 700;
-      font-size: 12px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.3);
-      transition: all 0.15s ease;
-    }
-
-    .snap-btn:hover:not(:disabled) {
-      opacity: 0.95;
-      transform: translateY(-1px);
-    }
-
-    .snap-btn:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-
-    .snap-btn kbd {
-      background: rgba(0, 0, 0, 0.4);
-      padding: 2px 5px;
-      border-radius: 4px;
-      font-family: monospace;
-      font-size: 9.5px;
-    }
-
-    .status-pill {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin-top: 5px;
-      font-size: 10.5px;
-      color: #94a3b8;
-    }
-
-    .status-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #ef4444;
-      flex-shrink: 0;
-    }
-
-    .status-dot.active {
-      background: #22c55e;
-      animation: pulse 1.5s infinite;
-    }
-
-    @keyframes pulse {
-
-      0%,
-      100% {
-        opacity: 1;
-      }
-
-      50% {
-        opacity: 0.4;
-      }
-    }
-
-    /* Chat Body */
-    .chat-body {
-      flex: 1 1 auto;
-      height: calc(100vh - 165px);
-      min-height: 180px;
-      overflow-y: auto;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .chat-body::-webkit-scrollbar {
-      width: 5px;
-    }
-
-    .chat-body::-webkit-scrollbar-thumb {
-      background: rgba(51, 65, 85, 0.6);
-      border-radius: 3px;
-    }
-
-    /* Messages */
-    .msg-user {
-      align-self: flex-end;
-      background: rgba(79, 70, 229, 0.85);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      color: white;
-      padding: 7px 11px;
-      border-radius: 12px 12px 2px 12px;
-      max-width: 90%;
-      font-size: 11.5px;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-    }
-
-    .msg-assistant {
-      align-self: flex-start;
-      background: rgba(15, 23, 42, var(--card-opacity));
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      color: #f1f5f9;
-      padding: 11px 13px;
-      border-radius: 12px 12px 12px 2px;
-      width: 100%;
-      font-size: 12px;
-      line-height: 1.55;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
-    }
-
-    /* Markdown Styles */
-    .msg-assistant h1,
-    .msg-assistant h2,
-    .msg-assistant h3,
-    .msg-assistant h4 {
-      color: #f8fafc;
-      font-weight: 700;
-      margin-top: 8px;
-      margin-bottom: 4px;
-    }
-
-    .msg-assistant h3 {
-      font-size: 12.5px;
-      color: #818cf8;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      padding-bottom: 3px;
-    }
-
-    .msg-assistant h4 {
-      font-size: 11.5px;
-      color: #cbd5e1;
-    }
-
-    .msg-assistant p {
-      margin-bottom: 6px;
-    }
-
-    .msg-assistant ul,
-    .msg-assistant ol {
-      margin-left: 14px;
-      margin-bottom: 6px;
-    }
-
-    .msg-assistant li {
-      margin-bottom: 2px;
-    }
-
-    .msg-assistant pre {
-      background: rgba(8, 12, 20, 0.75) !important;
-      backdrop-filter: blur(6px);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 6px;
-      padding: 8px;
-      overflow-x: auto;
-      margin: 6px 0;
-      position: relative;
-    }
-
-    .msg-assistant code {
-      font-family: 'Fira Code', Consolas, Monaco, monospace;
-      font-size: 11px;
-    }
-
-    .msg-assistant :not(pre)>code {
-      background: rgba(99, 102, 241, 0.25);
-      color: #a5b4fc;
-      padding: 1px 4px;
-      border-radius: 4px;
-      border: 1px solid rgba(99, 102, 241, 0.4);
-    }
-
-    /* Code Copy Button */
-    .copy-btn {
-      position: absolute;
-      top: 4px;
-      right: 4px;
-      background: rgba(30, 41, 59, 0.8);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      color: #94a3b8;
-      font-size: 9.5px;
-      padding: 2px 6px;
-      border-radius: 4px;
-      cursor: pointer;
-    }
-
-    .copy-btn:hover {
-      background: #4f46e5;
-      color: white;
-    }
-
-    
-    /* Header Action Buttons */
-    .hdr-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      background: rgba(30, 41, 59, 0.75);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      color: #e2e8f0;
-      padding: 4px 9px;
-      border-radius: 6px;
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s ease;
-      white-space: nowrap;
-    }
-    .hdr-btn:hover {
-      background: rgba(51, 65, 85, 0.9);
-      border-color: rgba(99, 102, 241, 0.5);
-      color: #ffffff;
-    }
-    .hdr-btn-primary {
-      background: linear-gradient(135deg, rgba(99, 102, 241, 0.85), rgba(139, 92, 246, 0.85));
-      border-color: rgba(165, 180, 252, 0.3);
-      color: #ffffff;
-      box-shadow: 0 2px 8px rgba(99, 102, 241, 0.25);
-    }
-    .hdr-btn-primary:hover {
-      opacity: 0.92;
-      box-shadow: 0 0 12px rgba(99, 102, 241, 0.45);
-      transform: translateY(-0.5px);
     }
 
     /* Sessions Drawer / Overlay */
@@ -512,8 +301,80 @@
       background: rgba(244, 63, 94, 0.15);
     }
 
-    /* Footer */
-        /* Active Document Badge */
+    /* Action Bar */
+    .action-bar {
+      padding: 8px 12px;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      flex-shrink: 0;
+    }
+
+    .snap-btn {
+      width: 100%;
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.9) 0%, rgba(139, 92, 246, 0.9) 50%, rgba(236, 72, 153, 0.9) 100%);
+      color: white;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.3);
+      transition: all 0.15s ease;
+    }
+
+    .snap-btn:hover:not(:disabled) {
+      opacity: 0.95;
+      transform: translateY(-1px);
+    }
+
+    .snap-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .snap-btn kbd {
+      background: rgba(0, 0, 0, 0.4);
+      padding: 2px 5px;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 9.5px;
+    }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 5px;
+      font-size: 10.5px;
+      color: #94a3b8;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ef4444;
+      flex-shrink: 0;
+    }
+
+    .status-dot.active {
+      background: #22c55e;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* Active Document Badge */
     .doc-badge {
       display: inline-flex;
       align-items: center;
@@ -542,6 +403,132 @@
       line-height: 1;
     }
 
+    /* Chat Body */
+    .chat-body {
+      flex: 1 1 auto;
+      height: calc(100vh - 165px);
+      min-height: 180px;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .chat-body::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .chat-body::-webkit-scrollbar-thumb {
+      background: rgba(51, 65, 85, 0.6);
+      border-radius: 3px;
+    }
+
+    /* Messages */
+    .msg-user {
+      align-self: flex-end;
+      background: rgba(79, 70, 229, 0.85);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: white;
+      padding: 7px 11px;
+      border-radius: 12px 12px 2px 12px;
+      max-width: 90%;
+      font-size: 11.5px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .msg-assistant {
+      align-self: flex-start;
+      background: rgba(15, 23, 42, var(--card-opacity));
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 11px 13px;
+      border-radius: 12px 12px 12px 2px;
+      max-width: 98%;
+      font-size: 12px;
+      line-height: 1.55;
+      color: #f8fafc;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .msg-assistant h1,
+    .msg-assistant h2,
+    .msg-assistant h3,
+    .msg-assistant h4 {
+      margin-top: 10px;
+      margin-bottom: 6px;
+      color: #38bdf8;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .msg-assistant h1 { font-size: 14px; }
+    .msg-assistant h2 { font-size: 13px; }
+    .msg-assistant h3 { font-size: 12px; color: #a5b4fc; }
+
+    .msg-assistant p {
+      margin-bottom: 7px;
+    }
+
+    .msg-assistant ul,
+    .msg-assistant ol {
+      margin-left: 16px;
+      margin-bottom: 7px;
+    }
+
+    .msg-assistant li {
+      margin-bottom: 3px;
+    }
+
+    .msg-assistant code:not(pre code) {
+      background: rgba(99, 102, 241, 0.15);
+      color: #a5b4fc;
+      padding: 1px 4px;
+      border-radius: 4px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      border: 1px solid rgba(99, 102, 241, 0.25);
+    }
+
+    .msg-assistant pre {
+      background: #0d1117 !important;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin: 8px 0;
+      overflow-x: auto;
+      position: relative;
+    }
+
+    .msg-assistant pre code {
+      font-family: 'JetBrains Mono', Consolas, monospace;
+      font-size: 11px;
+      line-height: 1.45;
+      background: transparent !important;
+      padding: 0 !important;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #cbd5e1;
+      font-size: 9.5px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover {
+      background: #4f46e5;
+      color: white;
+    }
+
+    /* Footer */
     .chat-footer {
       padding: 8px 10px;
       background: rgba(15, 23, 42, 0.75);
@@ -549,78 +536,80 @@
       -webkit-backdrop-filter: blur(12px);
       border-top: 1px solid rgba(255, 255, 255, 0.08);
       display: flex;
-      gap: 6px;
       align-items: center;
+      gap: 6px;
       flex-shrink: 0;
       height: 48px;
     }
 
     .chat-input {
-      flex: 1;
-      background: rgba(8, 12, 20, 0.65);
+      flex: 1 1 auto;
+      background: rgba(30, 41, 59, 0.8);
       border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      padding: 7px 10px;
       color: white;
-      padding: 6px 10px;
-      border-radius: 6px;
-      font-size: 11.5px;
+      font-size: 12px;
       outline: none;
+      transition: all 0.15s ease;
     }
 
     .chat-input:focus {
       border-color: #6366f1;
-      background: rgba(8, 12, 20, 0.85);
+      box-shadow: 0 0 8px rgba(99, 102, 241, 0.35);
+    }
+
+    .chat-input::placeholder {
+      color: #64748b;
     }
 
     .send-btn {
       background: #4f46e5;
       color: white;
       border: none;
-      padding: 6px 12px;
-      border-radius: 6px;
+      border-radius: 8px;
+      padding: 7px 12px;
       font-weight: 700;
       font-size: 11.5px;
       cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
     }
 
-    .send-btn:hover {
+    .send-btn:hover:not(:disabled) {
       background: #4338ca;
     }
 
+    .send-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
     .mic-btn {
-      background: rgba(30, 41, 59, 0.7);
+      background: rgba(30, 41, 59, 0.8);
       border: 1px solid rgba(255, 255, 255, 0.12);
       color: #94a3b8;
+      border-radius: 8px;
       width: 32px;
       height: 32px;
-      border-radius: 6px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 13px;
       cursor: pointer;
       flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+
+    .mic-btn:hover {
+      color: white;
+      border-color: #6366f1;
     }
 
     .mic-btn.active {
       background: #ef4444 !important;
-      color: #ffffff !important;
+      color: white !important;
       border-color: #f87171 !important;
-      box-shadow: 0 0 12px rgba(239, 68, 68, 0.75) !important;
-      animation: micPulse 1.2s infinite ease-in-out !important;
-    }
-
-    @keyframes micPulse {
-
-      0%,
-      100% {
-        transform: scale(1);
-        box-shadow: 0 0 8px rgba(239, 68, 68, 0.6);
-      }
-
-      50% {
-        transform: scale(1.08);
-        box-shadow: 0 0 16px rgba(239, 68, 68, 0.95);
-      }
+      animation: pulse 1s infinite;
     }
 
     .error-bar {
@@ -674,6 +663,7 @@
           </svg>
           <span id="historyBtnText">Chats</span>
         </button>
+
         <!-- Glass Opacity Slider -->
         <div class="opacity-control" title="Adjust Transparency / See-Through Level ([ / ])">
           <label for="opacitySlider" style="font-size:11px;color:#94a3b8;margin-right:2px;">Opacity</label>
@@ -717,7 +707,7 @@
           <circle cx="12" cy="13" r="4"></circle>
         </svg>Snap &amp; Solve Screen <kbd>Ctrl+Space</kbd>
       </button>
-            <div id="docBadge" class="doc-badge" style="display:none;" title="Active Document Context">
+      <div id="docBadge" class="doc-badge" style="display:none;" title="Active Document Context">
         <span class="status-dot active"></span>
         <span id="docBadgeName" class="doc-badge-name"></span>
         <button id="docBadgeRemove" class="doc-badge-close" title="Remove attached document">&times;</button>
@@ -745,7 +735,7 @@
     </div>
 
     <div class="chat-footer">
-            <button id="docBtn" class="mic-btn" title="Upload Resume or Project Document (.pdf, .md, .txt, image, .docx)">
+      <button id="docBtn" class="mic-btn" title="Upload Resume or Project Document (.pdf, .md, .txt, image, .docx)">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
           stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;">
           <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
@@ -770,13 +760,169 @@
   </div>
 
   <script>
+    // =========================================================================
+    // 1. API CONFIGURATION & STATE
+    // =========================================================================
     const API = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.protocol === 'file:' || !window.location.hostname)
       ? 'http://localhost:5059/nijex/chat'
       : 'https://interview-backend-lr88.onrender.com/nijex/chat';
+
     let sessionId = null;
+    let activeDocument = null;
+    let isAnalyzing = false;
+    let myStream = null;
 
     // =========================================================================
-    // 🗂️ SESSION MANAGEMENT & CONTEXT ISOLATION
+    // 2. DOM ELEMENT REFERENCES (Declared FIRST before any functions run)
+    // =========================================================================
+    const chatBody = document.getElementById('chatBody');
+    const chatInput = document.getElementById('chatInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const micBtn = document.getElementById('micBtn');
+    const snapBtn = document.getElementById('snapBtn');
+    const langSelect = document.getElementById('langSelect');
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+    const errorBar = document.getElementById('errorBar');
+    const opacitySlider = document.getElementById('opacitySlider');
+    const opacityVal = document.getElementById('opacityVal');
+    const docBtn = document.getElementById('docBtn');
+    const docFileInput = document.getElementById('docFileInput');
+    const docBadge = document.getElementById('docBadge');
+    const docBadgeName = document.getElementById('docBadgeName');
+    const docBadgeRemove = document.getElementById('docBadgeRemove');
+    const newChatBtn = document.getElementById('newChatBtn');
+    const drawerNewChatBtn = document.getElementById('drawerNewChatBtn');
+    const historyBtn = document.getElementById('historyBtn');
+    const historyBtnText = document.getElementById('historyBtnText');
+    const closeDrawerBtn = document.getElementById('closeDrawerBtn');
+    const sessionsDrawer = document.getElementById('sessionsDrawer');
+    const sessionsList = document.getElementById('sessionsList');
+
+    // =========================================================================
+    // 3. UI HELPERS & MARKDOWN FORMATTING
+    // =========================================================================
+    function setGlassOpacity(val) {
+      try {
+        const clamped = Math.max(20, Math.min(100, parseInt(val, 10) || 70));
+        const alpha = clamped / 100;
+        document.documentElement.style.setProperty('--glass-opacity', alpha);
+        document.documentElement.style.setProperty('--card-opacity', Math.max(0.4, alpha * 0.9));
+        if (opacitySlider) opacitySlider.value = clamped;
+        if (opacityVal) opacityVal.textContent = clamped + '%';
+        try { localStorage.setItem('dsa_glass_opacity', clamped); } catch (e) { }
+      } catch (e) { }
+    }
+
+    try {
+      const savedOpacity = localStorage.getItem('dsa_glass_opacity') || 70;
+      setGlassOpacity(savedOpacity);
+    } catch (e) {
+      setGlassOpacity(70);
+    }
+
+    if (opacitySlider) {
+      opacitySlider.addEventListener('input', (e) => setGlassOpacity(e.target.value));
+    }
+
+    try {
+      marked.setOptions({
+        highlight: function (code, lang) {
+          if (lang && hljs.getLanguage(lang)) {
+            try {
+              return hljs.highlight(code, { language: lang }).value;
+            } catch (__) { }
+          }
+          return hljs.highlightAuto(code).value;
+        },
+        breaks: true
+      });
+    } catch (e) {
+      console.warn('marked.setOptions notice:', e);
+    }
+
+    function showError(msg) {
+      if (!errorBar) return;
+      errorBar.textContent = msg;
+      errorBar.style.display = 'block';
+      setTimeout(() => { errorBar.style.display = 'none'; }, 6000);
+    }
+
+    function setStatus(text, isActive = false) {
+      if (statusText) statusText.textContent = text;
+      if (statusDot) {
+        if (isActive) statusDot.classList.add('active');
+        else statusDot.classList.remove('active');
+      }
+    }
+
+    function scrollToBottom() {
+      if (chatBody) chatBody.scrollTop = chatBody.scrollHeight;
+    }
+
+    function appendUserMessage(text) {
+      if (!chatBody) return;
+      const msg = document.createElement('div');
+      msg.className = 'msg-user';
+      msg.textContent = text;
+      chatBody.appendChild(msg);
+      scrollToBottom();
+    }
+
+    function createAssistantBubble() {
+      if (!chatBody) return null;
+      const msg = document.createElement('div');
+      msg.className = 'msg-assistant';
+      msg.innerHTML = '<span style="color:#818cf8; animation:pulse 1s infinite;">Analyzing problem with AI...</span>';
+      chatBody.appendChild(msg);
+      scrollToBottom();
+      return msg;
+    }
+
+    function cleanMathNotation(text) {
+      if (!text) return '';
+      return text
+        .replace(/\$\rightarrow\$/g, ' &rarr; ')
+        .replace(/\\rightarrow/g, ' &rarr; ')
+        .replace(/\$\leftarrow\$/g, ' &larr; ')
+        .replace(/\\leftarrow/g, ' &larr; ')
+        .replace(/\$\Rightarrow\$/g, ' &rArr; ')
+        .replace(/\\Rightarrow/g, ' &rArr; ')
+        .replace(/\$\times\$/g, ' &times; ')
+        .replace(/\\times/g, ' &times; ')
+        .replace(/\$\dots\$/g, '...')
+        .replace(/\\dots/g, '...')
+        .replace(/\$\approx\$/g, ' &asymp; ')
+        .replace(/\\approx/g, ' &asymp; ');
+    }
+
+    function renderMarkdown(el, markdownText) {
+      if (!el) return;
+      el.innerHTML = marked.parse(cleanMathNotation(markdownText));
+      el.querySelectorAll('pre').forEach(pre => {
+        if (!pre.querySelector('.copy-btn')) {
+          const btn = document.createElement('button');
+          btn.className = 'copy-btn';
+          btn.textContent = 'Copy';
+          btn.onclick = () => {
+            const code = pre.querySelector('code')?.innerText || pre.innerText;
+            navigator.clipboard.writeText(code);
+            btn.textContent = 'Copied!';
+            setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+          };
+          pre.appendChild(btn);
+        }
+      });
+      scrollToBottom();
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    // =========================================================================
+    // 4. SESSION MANAGEMENT & CONTEXT ISOLATION
     // =========================================================================
     const SESSIONS_STORAGE_KEY = 'nijex_popup_sessions_v1';
     const ACTIVE_SESSION_KEY = 'nijex_popup_active_session_id';
@@ -807,9 +953,8 @@
     }
 
     function updateHistoryBtnCount() {
-      const btn = document.getElementById('historyBtnText');
-      if (btn) {
-        btn.textContent = sessions.length > 0 ? `Chats (${sessions.length})` : 'Chats';
+      if (historyBtnText) {
+        historyBtnText.textContent = sessions.length > 0 ? `Chats (${sessions.length})` : 'Chats';
       }
     }
 
@@ -869,17 +1014,22 @@
     }
 
     function renderActiveSessionChat() {
+      if (!chatBody) return;
       chatBody.innerHTML = '';
 
       if (activeDocument && activeDocument.fileName) {
-        docBadge.style.display = 'inline-flex';
-        docBadgeName.textContent = activeDocument.fileName;
-        docBtn.style.borderColor = '#10b981';
-        docBtn.style.color = '#34d399';
+        if (docBadge) docBadge.style.display = 'inline-flex';
+        if (docBadgeName) docBadgeName.textContent = activeDocument.fileName;
+        if (docBtn) {
+          docBtn.style.borderColor = '#10b981';
+          docBtn.style.color = '#34d399';
+        }
       } else {
-        docBadge.style.display = 'none';
-        docBtn.style.borderColor = 'rgba(255, 255, 255, 0.12)';
-        docBtn.style.color = '#94a3b8';
+        if (docBadge) docBadge.style.display = 'none';
+        if (docBtn) {
+          docBtn.style.borderColor = 'rgba(255, 255, 255, 0.12)';
+          docBtn.style.color = '#94a3b8';
+        }
       }
 
       if (!currentSession || !currentSession.messages || currentSession.messages.length === 0) {
@@ -934,22 +1084,19 @@
 
     function openSessionsDrawer() {
       renderSessionsList();
-      const drawer = document.getElementById('sessionsDrawer');
-      if (drawer) drawer.style.display = 'flex';
+      if (sessionsDrawer) sessionsDrawer.style.display = 'flex';
     }
 
     function closeSessionsDrawer() {
-      const drawer = document.getElementById('sessionsDrawer');
-      if (drawer) drawer.style.display = 'none';
+      if (sessionsDrawer) sessionsDrawer.style.display = 'none';
     }
 
     function renderSessionsList() {
-      const listEl = document.getElementById('sessionsList');
-      if (!listEl) return;
-      listEl.innerHTML = '';
+      if (!sessionsList) return;
+      sessionsList.innerHTML = '';
 
       if (sessions.length === 0) {
-        listEl.innerHTML = `<div style="text-align:center;padding:40px 10px;color:#64748b;font-size:12px;">No saved chats yet.<br>Click <b>+ New Chat</b> to begin!</div>`;
+        sessionsList.innerHTML = `<div style="text-align:center;padding:40px 10px;color:#64748b;font-size:12px;">No saved chats yet.<br>Click <b>+ New Chat</b> to begin!</div>`;
         return;
       }
 
@@ -991,297 +1138,12 @@
           delBtn.onclick = (e) => deleteSession(sess.id, e);
         }
 
-        listEl.appendChild(card);
+        sessionsList.appendChild(card);
       });
     }
 
-    function escapeHtml(str) {
-      if (!str) return '';
-      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-    }
-
-    let isAnalyzing = false;
-    let myStream = null;
-
-    const snapBtn = document.getElementById('snapBtn');
-
-    // Drawer & New Chat Event Listeners
-    const newChatBtn = document.getElementById('newChatBtn');
-    const drawerNewChatBtn = document.getElementById('drawerNewChatBtn');
-    const historyBtn = document.getElementById('historyBtn');
-    const closeDrawerBtn = document.getElementById('closeDrawerBtn');
-
-    if (newChatBtn) newChatBtn.onclick = () => createNewSession();
-    if (drawerNewChatBtn) drawerNewChatBtn.onclick = () => createNewSession();
-    if (historyBtn) historyBtn.onclick = () => openSessionsDrawer();
-    if (closeDrawerBtn) closeDrawerBtn.onclick = () => closeSessionsDrawer();
-
-    // Initialize session system on load
-    loadSessionsFromStorage();
-    const lastActiveId = localStorage.getItem(ACTIVE_SESSION_KEY);
-    if (lastActiveId && sessions.some(s => s.id === lastActiveId)) {
-      switchToSession(lastActiveId);
-    } else if (sessions.length > 0) {
-      switchToSession(sessions[0].id);
-    } else {
-      createNewSession();
-    }
-
-    let activeDocument = null;
-    const docBtn = document.getElementById('docBtn');
-    const docFileInput = document.getElementById('docFileInput');
-    const docBadge = document.getElementById('docBadge');
-    const docBadgeName = document.getElementById('docBadgeName');
-    const docBadgeRemove = document.getElementById('docBadgeRemove');
-
-    docBtn.addEventListener('click', () => {
-      if (isAnalyzing) return;
-      docFileInput.click();
-    });
-
-    docBadgeRemove.addEventListener('click', (e) => {
-      if (currentSession) { currentSession.activeDocument = null; saveSessionsToStorage(); }
-      e.stopPropagation();
-      activeDocument = null;
-      docBadge.style.display = 'none';
-      docBtn.style.borderColor = 'rgba(255, 255, 255, 0.12)';
-      docBtn.style.color = '#94a3b8';
-    });
-
-    docFileInput.addEventListener('change', async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const fileName = file.name;
-      const ext = fileName.substring(fileName.lastIndexOf('.')).toLowerCase();
-      const mimeType = file.type || '';
-      const isText = ext === '.md' || ext === '.txt' || ext === '.json' || ext === '.yaml' || ext === '.yml' || ext === '.csv' || ext === '.markdown' || mimeType.startsWith('text/') || mimeType === 'application/json';
-
-      const lower = fileName.toLowerCase();
-      const docType = (lower.includes('resume') || lower.includes('cv')) ? 'resume' : (lower.includes('project') || lower.includes('spec') || lower.includes('architecture') || lower.includes('design')) ? 'project' : 'document';
-
-      appendUserMessage(`📄 Uploaded Document: ${fileName}`);
-
-      isAnalyzing = true;
-      sendBtn.disabled = true;
-      setStatus('Indexing document with AI...', true);
-
-      const bubble = createAssistantBubble();
-      let rawContent = '';
-
-      const processPayload = async (textContent, fileBase64) => {
-        try {
-          const res = await fetch(`${API}/upload-context-stream`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              session_id: sessionId,
-              file_name: fileName,
-              mime_type: mimeType || (ext === '.pdf' ? 'application/pdf' : 'text/plain'),
-              text_content: textContent,
-              file_base64: fileBase64,
-              document_type: docType,
-              target_language: langSelect.value
-            })
-          });
-
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-          const reader = res.body.getReader();
-          const decoder = new TextDecoder();
-          let buffer = '';
-
-          while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-
-            buffer += decoder.decode(value, { stream: true });
-            const lines = buffer.split('\n');
-            buffer = lines.pop() || '';
-
-            for (const line of lines) {
-              const trimmed = line.trim();
-              if (trimmed.startsWith('data: ')) {
-                const rawData = trimmed.slice(6);
-                try {
-                  const data = JSON.parse(rawData);
-                  if (data.sessionId && !sessionId) {
-                    sessionId = data.sessionId;
-                  }
-                  if (data.chunk) {
-                    rawContent += data.chunk;
-                    renderMarkdown(bubble, rawContent);
-                  }
-                } catch (err) {
-                  rawContent += rawData;
-                  renderMarkdown(bubble, rawContent);
-                }
-              }
-            }
-          }
-
-          activeDocument = { fileName, docType };
-          docBadge.style.display = 'inline-flex';
-          docBadgeName.textContent = fileName;
-          docBtn.style.borderColor = '#10b981';
-          docBtn.style.color = '#34d399';
-          pushUserMessageToSession(`📄 Uploaded Document: ${fileName}`);
-          pushAssistantMessageToSession(rawContent);
-          if (currentSession) { currentSession.activeDocument = activeDocument; saveSessionsToStorage(); }
-          setStatus('Document locked into session context', true);
-        } catch (err) {
-          showError('Upload error: ' + err.message);
-          bubble.innerHTML = `<span style="color:#ef4444">&#9888; ${err.message}</span>`;
-          setStatus('Ready');
-        } finally {
-          isAnalyzing = false;
-          sendBtn.disabled = false;
-          e.target.value = '';
-        }
-      };
-
-      if (isText) {
-        const reader = new FileReader();
-        reader.onload = (evt) => processPayload(evt.target.result, null);
-        reader.readAsText(file);
-      } else {
-        const reader = new FileReader();
-        reader.onload = (evt) => processPayload(null, evt.target.result);
-        reader.readAsDataURL(file);
-      }
-    });
-    const chatBody = document.getElementById('chatBody');
-    const chatInput = document.getElementById('chatInput');
-    const sendBtn = document.getElementById('sendBtn');
-    const micBtn = document.getElementById('micBtn');
-    const langSelect = document.getElementById('langSelect');
-    const statusDot = document.getElementById('statusDot');
-    const statusText = document.getElementById('statusText');
-    const errorBar = document.getElementById('errorBar');
-    const opacitySlider = document.getElementById('opacitySlider');
-    const opacityVal = document.getElementById('opacityVal');
-
     // =========================================================================
-    // Glass Opacity Controller
-    // =========================================================================
-    function setGlassOpacity(val) {
-      try {
-        const clamped = Math.max(20, Math.min(100, parseInt(val, 10) || 70));
-        const alpha = clamped / 100;
-        document.documentElement.style.setProperty('--glass-opacity', alpha);
-        document.documentElement.style.setProperty('--card-opacity', Math.max(0.4, alpha * 0.9));
-        if (opacitySlider) opacitySlider.value = clamped;
-        if (opacityVal) opacityVal.textContent = clamped + '%';
-        try { localStorage.setItem('dsa_glass_opacity', clamped); } catch (e) { }
-      } catch (e) { }
-    }
-
-    try {
-      const savedOpacity = localStorage.getItem('dsa_glass_opacity') || 70;
-      setGlassOpacity(savedOpacity);
-    } catch (e) {
-      setGlassOpacity(70);
-    }
-
-    opacitySlider.addEventListener('input', (e) => setGlassOpacity(e.target.value));
-
-    // Keyboard shortcuts for opacity: [ decreases, ] increases
-    window.addEventListener('keydown', (e) => {
-      if (document.activeElement === chatInput) return;
-      if (e.key === '[') {
-        setGlassOpacity(parseInt(opacitySlider.value, 10) - 10);
-      } else if (e.key === ']') {
-        setGlassOpacity(parseInt(opacitySlider.value, 10) + 10);
-      }
-    });
-
-    // Configure marked options
-    try {
-      marked.setOptions({
-        highlight: function (code, lang) {
-          if (lang && hljs.getLanguage(lang)) {
-            try {
-              return hljs.highlight(code, { language: lang }).value;
-            } catch (__) { }
-          }
-          return hljs.highlightAuto(code).value;
-        },
-        breaks: true
-      });
-    } catch (e) {
-      console.warn('marked.setOptions notice:', e);
-    }
-
-    function showError(msg) {
-      errorBar.textContent = msg;
-      errorBar.style.display = 'block';
-      setTimeout(() => { errorBar.style.display = 'none'; }, 6000);
-    }
-
-    function setStatus(text, isActive = false) {
-      statusText.textContent = text;
-      if (isActive) statusDot.classList.add('active');
-      else statusDot.classList.remove('active');
-    }
-
-    function scrollToBottom() {
-      chatBody.scrollTop = chatBody.scrollHeight;
-    }
-
-    function appendUserMessage(text) {
-      const msg = document.createElement('div');
-      msg.className = 'msg-user';
-      msg.textContent = text;
-      chatBody.appendChild(msg);
-      scrollToBottom();
-    }
-
-    function createAssistantBubble() {
-      const msg = document.createElement('div');
-      msg.className = 'msg-assistant';
-      msg.innerHTML = '<span style="color:#818cf8; animation:pulse 1s infinite;">Analyzing problem with AI...</span>';
-      chatBody.appendChild(msg);
-      scrollToBottom();
-      return msg;
-    }
-
-    function cleanMathNotation(text) {
-      if (!text) return '';
-      return text
-        .replace(/\$\rightarrow\$/g, ' &rarr; ')
-        .replace(/\\rightarrow/g, ' &rarr; ')
-        .replace(/\$\leftarrow\$/g, ' &larr; ')
-        .replace(/\\leftarrow/g, ' &larr; ')
-        .replace(/\$\Rightarrow\$/g, ' &rArr; ')
-        .replace(/\\Rightarrow/g, ' &rArr; ')
-        .replace(/\$\times\$/g, ' &times; ')
-        .replace(/\\times/g, ' &times; ')
-        .replace(/\$\dots\$/g, '...')
-        .replace(/\\dots/g, '...')
-        .replace(/\$\approx\$/g, ' &asymp; ')
-        .replace(/\\approx/g, ' &asymp; ');
-    }
-
-    function renderMarkdown(el, markdownText) {
-      el.innerHTML = marked.parse(cleanMathNotation(markdownText));
-      el.querySelectorAll('pre').forEach(pre => {
-        if (!pre.querySelector('.copy-btn')) {
-          const btn = document.createElement('button');
-          btn.className = 'copy-btn';
-          btn.textContent = 'Copy';
-          btn.onclick = () => {
-            const code = pre.querySelector('code')?.innerText || pre.innerText;
-            navigator.clipboard.writeText(code);
-            btn.textContent = 'Copied!';
-            setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
-          };
-          pre.appendChild(btn);
-        }
-      });
-      scrollToBottom();
-    }
-
-    // =========================================================================
-    // Capture Entire Screen via Native Desktop Bridge or getDisplayMedia
+    // 5. SCREEN CAPTURE & DESKTOP BRIDGE
     // =========================================================================
     function isNativeHost() {
       if (typeof window === 'undefined') return false;
@@ -1295,7 +1157,6 @@
     async function captureNativeScreenAsync() {
       if (!isNativeHost()) return null;
 
-      // 1. Direct COM Synchronous Host Object Bridge
       try {
         const hostSync = window.chrome?.webview?.hostObjects?.sync?.nativeHost ||
           window.parent?.chrome?.webview?.hostObjects?.sync?.nativeHost;
@@ -1307,7 +1168,6 @@
         console.warn('Sync HostObject notice:', e);
       }
 
-      // 2. Direct COM Async Host Object Bridge
       try {
         const hostObj = window.chrome?.webview?.hostObjects?.nativeHost ||
           window.parent?.chrome?.webview?.hostObjects?.nativeHost;
@@ -1319,7 +1179,6 @@
         console.warn('Async HostObject notice:', e);
       }
 
-      // 3. WebMessage fallback
       return new Promise((resolve) => {
         const requestId = 'pop_' + Math.random().toString(36).substring(2, 9);
         const webviewObj = window.chrome?.webview || window.parent?.chrome?.webview;
@@ -1401,18 +1260,21 @@
     }
 
     // =========================================================================
-    // Snap & Solve Problem
+    // 6. ACTION HANDLERS (Snap & Solve, Send Message, Upload Document)
     // =========================================================================
     async function handleSnapAndSolve() {
       if (isAnalyzing) return;
       isAnalyzing = true;
-      snapBtn.disabled = true;
+      if (snapBtn) snapBtn.disabled = true;
       setStatus('Capturing screen...', true);
 
       let bubble = null;
       try {
         const imageBase64 = await captureScreenBase64();
         setStatus('Analyzing with Gemini AI...', true);
+
+        appendUserMessage('📸 Snap & Solve Screen');
+        pushUserMessageToSession('📸 Snap & Solve Screen');
 
         bubble = createAssistantBubble();
         let rawContent = '';
@@ -1421,7 +1283,7 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            target_language: langSelect.value,
+            target_language: langSelect ? langSelect.value : 'C#',
             image_base64: imageBase64,
             session_id: sessionId
           })
@@ -1447,7 +1309,10 @@
               const rawData = trimmed.slice(6);
               try {
                 const data = JSON.parse(rawData);
-                if (data.sessionId) sessionId = data.sessionId;
+                if (data.sessionId && !sessionId) {
+                  sessionId = data.sessionId;
+                  if (currentSession) currentSession.id = sessionId;
+                }
                 if (data.chunk) {
                   rawContent += data.chunk;
                   renderMarkdown(bubble, rawContent);
@@ -1460,7 +1325,6 @@
           }
         }
 
-        pushUserMessageToSession('📸 Snap & Solve Screen');
         pushAssistantMessageToSession(rawContent);
         setStatus('Ready for follow-ups', true);
       } catch (err) {
@@ -1470,14 +1334,12 @@
         setStatus('Ready to capture');
       } finally {
         isAnalyzing = false;
-        snapBtn.disabled = false;
+        if (snapBtn) snapBtn.disabled = false;
       }
     }
 
-    // =========================================================================
-    // Send Follow-up Chat Question
-    // =========================================================================
     async function handleSendMessage() {
+      if (!chatInput) return;
       const text = chatInput.value.trim();
       if (!text || isAnalyzing) return;
 
@@ -1486,7 +1348,7 @@
       pushUserMessageToSession(text);
 
       isAnalyzing = true;
-      sendBtn.disabled = true;
+      if (sendBtn) sendBtn.disabled = true;
       setStatus('Thinking...', true);
 
       const bubble = createAssistantBubble();
@@ -1499,7 +1361,7 @@
           body: JSON.stringify({
             session_id: sessionId,
             message: text,
-            target_language: langSelect.value
+            target_language: langSelect ? langSelect.value : 'C#'
           })
         });
 
@@ -1523,6 +1385,10 @@
               const rawData = trimmed.slice(6);
               try {
                 const data = JSON.parse(rawData);
+                if (data.sessionId && !sessionId) {
+                  sessionId = data.sessionId;
+                  if (currentSession) currentSession.id = sessionId;
+                }
                 if (data.chunk) {
                   rawContent += data.chunk;
                   renderMarkdown(bubble, rawContent);
@@ -1538,16 +1404,123 @@
         setStatus('Ready', true);
       } catch (err) {
         showError('Chat error: ' + err.message);
-        bubble.innerHTML = `<span style="color:#ef4444">&#9888; ${err.message}</span>`;
+        if (bubble) bubble.innerHTML = `<span style="color:#ef4444">&#9888; ${err.message}</span>`;
         setStatus('Ready');
       } finally {
         isAnalyzing = false;
-        sendBtn.disabled = false;
+        if (sendBtn) sendBtn.disabled = false;
+      }
+    }
+
+    async function handleDocumentUpload(file) {
+      if (!file || isAnalyzing) return;
+      const fileName = file.name;
+      const ext = fileName.substring(fileName.lastIndexOf('.')).toLowerCase();
+      const mimeType = file.type || '';
+      const isText = ext === '.md' || ext === '.txt' || ext === '.json' || ext === '.yaml' || ext === '.yml' || ext === '.csv' || ext === '.markdown' || mimeType.startsWith('text/') || mimeType === 'application/json';
+
+      const lower = fileName.toLowerCase();
+      const docType = (lower.includes('resume') || lower.includes('cv')) ? 'resume' : (lower.includes('project') || lower.includes('spec') || lower.includes('architecture') || lower.includes('design')) ? 'project' : 'document';
+
+      appendUserMessage(`📄 Uploaded Document: ${fileName}`);
+      pushUserMessageToSession(`📄 Uploaded Document: ${fileName}`);
+
+      isAnalyzing = true;
+      if (sendBtn) sendBtn.disabled = true;
+      setStatus('Indexing document with AI...', true);
+
+      const bubble = createAssistantBubble();
+      let rawContent = '';
+
+      const processPayload = async (textContent, fileBase64) => {
+        try {
+          const res = await fetch(`${API}/upload-context-stream`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              session_id: sessionId,
+              file_name: fileName,
+              mime_type: mimeType || (ext === '.pdf' ? 'application/pdf' : 'text/plain'),
+              text_content: textContent,
+              file_base64: fileBase64,
+              document_type: docType,
+              target_language: langSelect ? langSelect.value : 'C#'
+            })
+          });
+
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = '';
+
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split('\n');
+            buffer = lines.pop() || '';
+
+            for (const line of lines) {
+              const trimmed = line.trim();
+              if (trimmed.startsWith('data: ')) {
+                const rawData = trimmed.slice(6);
+                try {
+                  const data = JSON.parse(rawData);
+                  if (data.sessionId && !sessionId) {
+                    sessionId = data.sessionId;
+                    if (currentSession) currentSession.id = sessionId;
+                  }
+                  if (data.chunk) {
+                    rawContent += data.chunk;
+                    renderMarkdown(bubble, rawContent);
+                  }
+                } catch (err) {
+                  rawContent += rawData;
+                  renderMarkdown(bubble, rawContent);
+                }
+              }
+            }
+          }
+
+          activeDocument = { fileName, docType };
+          if (docBadge) docBadge.style.display = 'inline-flex';
+          if (docBadgeName) docBadgeName.textContent = fileName;
+          if (docBtn) {
+            docBtn.style.borderColor = '#10b981';
+            docBtn.style.color = '#34d399';
+          }
+          pushAssistantMessageToSession(rawContent);
+          if (currentSession) {
+            currentSession.activeDocument = activeDocument;
+            saveSessionsToStorage();
+          }
+          setStatus('Document locked into session context', true);
+        } catch (err) {
+          showError('Upload error: ' + err.message);
+          if (bubble) bubble.innerHTML = `<span style="color:#ef4444">&#9888; ${err.message}</span>`;
+          setStatus('Ready');
+        } finally {
+          isAnalyzing = false;
+          if (sendBtn) sendBtn.disabled = false;
+          if (docFileInput) docFileInput.value = '';
+        }
+      };
+
+      if (isText) {
+        const reader = new FileReader();
+        reader.onload = (evt) => processPayload(evt.target.result, null);
+        reader.readAsText(file);
+      } else {
+        const reader = new FileReader();
+        reader.onload = (evt) => processPayload(null, evt.target.result);
+        reader.readAsDataURL(file);
       }
     }
 
     // =========================================================================
-    // Technical term corrections
+    // 7. CONTINUOUS GROQ WHISPER SPEECH-TO-TEXT
     // =========================================================================
     const TECH_CORRECTIONS = {
       'reactly': 'React', 'react.js': 'React.js', 'react js': 'React JS',
@@ -1589,7 +1562,6 @@
         .replace(/<[^>]+>/g, '')
         .trim();
 
-      // Ignore Whisper silence / subtitle hallucinations
       if (/^(thank you for watching|thanks for watching|thank you|subtitles by|please subscribe|subscribe|bye bye|bye|\.+|\s+)$/i.test(text)) {
         return '';
       }
@@ -1602,11 +1574,7 @@
       }
       return text.replace(/  +/g, ' ').trim();
     };
-    const applyCorrections = cleanTranscript;
 
-    // =========================================================================
-    // 🎙️ CONTINUOUS GROQ WHISPER SPEECH-TO-TEXT (16kHz PCM WAV + Smart VAD)
-    // =========================================================================
     const GROQ_API_KEY = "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";
 
     let audioContext = null;
@@ -1617,13 +1585,12 @@
     let audioChunkQueue = [];
     let isProcessingAudioQueue = false;
 
-    // Voice Activity Detection (VAD) & PCM Accumulator
     let pcmBuffer = [];
     let isUserSpeaking = false;
     let silenceFramesCount = 0;
-    const SILENCE_THRESHOLD_RMS = 0.007; // Sensitive threshold for speaking detection
-    const SILENCE_FRAMES_TRIGGER = 5;    // ~5 frames of 4096 samples at 44.1k/48k = ~450ms pause
-    const MAX_BUFFER_SAMPLES_16K = 16000 * 3.5; // Flush every 3.5s during continuous non-stop speech
+    const SILENCE_THRESHOLD_RMS = 0.007;
+    const SILENCE_FRAMES_TRIGGER = 5;
+    const MAX_BUFFER_SAMPLES_16K = 16000 * 3.5;
 
     function setMicUi(active) {
       if (!micBtn) return;
@@ -1642,7 +1609,6 @@
       }
     }
 
-    // Downsample raw Float32 audio samples from hardware rate (44.1k/48k) to 16kHz
     function downsampleBuffer(buffer, inputSampleRate, outputSampleRate = 16000) {
       if (inputSampleRate === outputSampleRate) return buffer;
       const sampleRateRatio = inputSampleRate / outputSampleRate;
@@ -1664,7 +1630,6 @@
       return result;
     }
 
-    // Encode Float32 16kHz PCM samples into a standard 16-bit Mono WAV Blob
     function encodeWAV(samples, sampleRate = 16000) {
       const buffer = new ArrayBuffer(44 + samples.length * 2);
       const view = new DataView(buffer);
@@ -1678,12 +1643,12 @@
       writeString(8, 'WAVE');
       writeString(12, 'fmt ');
       view.setUint32(16, 16, true);
-      view.setUint16(20, 1, true); // PCM Format
-      view.setUint16(22, 1, true); // 1 Channel (Mono)
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
       view.setUint32(24, sampleRate, true);
-      view.setUint32(28, sampleRate * 2, true); // Byte rate
-      view.setUint16(32, 2, true); // Block align
-      view.setUint16(34, 16, true); // 16 bits per sample
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
       writeString(36, 'data');
       view.setUint32(40, samples.length * 2, true);
       let offset = 44;
@@ -1694,10 +1659,8 @@
       return new Blob([view], { type: 'audio/wav' });
     }
 
-    // Flush current PCM buffer into a standalone WAV chunk and queue for Groq transcription
     function flushPcmBuffer(preserveTail = false) {
       if (!pcmBuffer || pcmBuffer.length < 16000 * 0.2) {
-        // Less than 200ms of audio, not a valid syllable
         if (!preserveTail) {
           pcmBuffer = [];
           isUserSpeaking = false;
@@ -1708,7 +1671,6 @@
 
       const samples = new Float32Array(pcmBuffer);
       if (preserveTail) {
-        // Keep last 150ms of audio for seamless phonetic transition across continuous speech slices
         const tailLength = Math.min(pcmBuffer.length, Math.round(16000 * 0.15));
         pcmBuffer = pcmBuffer.slice(pcmBuffer.length - tailLength);
       } else {
@@ -1722,16 +1684,15 @@
       processAudioQueue();
     }
 
-    // Send individual complete WAV audio chunk to Groq's high-speed Whisper LPU
     async function sendAudioChunkToGroq(blob) {
       try {
-        if (!blob || blob.size < 1500) return; // Skip tiny clicks
+        if (!blob || blob.size < 1500) return;
 
         const formData = new FormData();
         formData.append("file", blob, "audio.wav");
         formData.append("model", "whisper-large-v3-turbo");
         formData.append("language", "en");
-        formData.append("temperature", "0"); // Zero hallucination
+        formData.append("temperature", "0");
         formData.append("prompt", "Technical software engineering interview question in English, React, Redux, Node.js, C#, .NET, Python, SQL, DSA, controller, architecture, state management, algorithm.");
 
         const response = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
@@ -1742,15 +1703,12 @@
           body: formData
         });
 
-        if (!response.ok) {
-          console.warn("Groq transcription response notice:", await response.text());
-          return;
-        }
+        if (!response.ok) return;
 
         const data = await response.json();
         const rawText = data.text ? data.text.trim() : "";
 
-        if (rawText && rawText.length > 0) {
+        if (rawText && rawText.length > 0 && chatInput) {
           const cleanText = cleanTranscript(rawText);
           if (cleanText && cleanText.length > 0) {
             const currentVal = chatInput.value.trim();
@@ -1770,7 +1728,6 @@
       }
     }
 
-    // Queue worker ensuring chunks process in order without latency buildup
     async function processAudioQueue() {
       if (isProcessingAudioQueue) return;
       isProcessingAudioQueue = true;
@@ -1847,7 +1804,7 @@
 
         isListening = true;
         setMicUi(true);
-        chatInput.placeholder = "Listening... Speak naturally (Groq instant active)";
+        if (chatInput) chatInput.placeholder = "Listening... Speak naturally (Groq instant active)";
         setStatus("Listening (Groq active)...", true);
       } catch (err) {
         console.warn("Microphone access error:", err);
@@ -1860,7 +1817,7 @@
       if (!isListening && !audioStream && !audioContext) return;
       isListening = false;
       setMicUi(false);
-      chatInput.placeholder = "Ask follow-up (dry-run, optimize)...";
+      if (chatInput) chatInput.placeholder = "Ask follow-up (dry-run, optimize)...";
       setStatus("Ready");
 
       flushPcmBuffer(false);
@@ -1892,34 +1849,76 @@
         try { e.preventDefault(); e.stopPropagation(); } catch (_) { }
       }
       const now = Date.now();
-      if (now - lastToggleTime < 300) return; // Prevent double trigger
+      if (now - lastToggleTime < 300) return;
       lastToggleTime = now;
 
       if (isListening) stopListening();
       else startListening();
     }
 
-    // Single click listeners (prevent duplicate event triggering)
-    snapBtn.onclick = (e) => {
-      if (e) { try { e.preventDefault(); } catch (_) { } }
-      handleSnapAndSolve();
-    };
+    // =========================================================================
+    // 8. EVENT LISTENERS WIRING (Attached reliably AFTER all elements & functions)
+    // =========================================================================
+    if (snapBtn) {
+      snapBtn.onclick = (e) => {
+        if (e) { try { e.preventDefault(); } catch (_) { } }
+        handleSnapAndSolve();
+      };
+    }
 
-    sendBtn.onclick = (e) => {
-      if (e) { try { e.preventDefault(); } catch (_) { } }
-      handleSendMessage();
-    };
-
-    micBtn.onclick = (e) => {
-      toggleListening(e);
-    };
-
-    chatInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        if (isListening) stopListening();
+    if (sendBtn) {
+      sendBtn.onclick = (e) => {
+        if (e) { try { e.preventDefault(); } catch (_) { } }
         handleSendMessage();
-      }
-    });
+      };
+    }
+
+    if (micBtn) {
+      micBtn.onclick = (e) => toggleListening(e);
+    }
+
+    if (docBtn && docFileInput) {
+      docBtn.onclick = (e) => {
+        if (e) { try { e.preventDefault(); } catch (_) { } }
+        if (isAnalyzing) return;
+        docFileInput.click();
+      };
+
+      docFileInput.onchange = (e) => {
+        const file = e.target.files?.[0];
+        if (file) handleDocumentUpload(file);
+      };
+    }
+
+    if (docBadgeRemove) {
+      docBadgeRemove.onclick = (e) => {
+        if (e) { try { e.preventDefault(); e.stopPropagation(); } catch (_) { } }
+        activeDocument = null;
+        if (currentSession) {
+          currentSession.activeDocument = null;
+          saveSessionsToStorage();
+        }
+        if (docBadge) docBadge.style.display = 'none';
+        if (docBtn) {
+          docBtn.style.borderColor = 'rgba(255, 255, 255, 0.12)';
+          docBtn.style.color = '#94a3b8';
+        }
+      };
+    }
+
+    if (newChatBtn) newChatBtn.onclick = () => createNewSession();
+    if (drawerNewChatBtn) drawerNewChatBtn.onclick = () => createNewSession();
+    if (historyBtn) historyBtn.onclick = () => openSessionsDrawer();
+    if (closeDrawerBtn) closeDrawerBtn.onclick = () => closeSessionsDrawer();
+
+    if (chatInput) {
+      chatInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          if (isListening) stopListening();
+          handleSendMessage();
+        }
+      });
+    }
 
     // Global Hotkeys
     window.addEventListener('keydown', (e) => {
@@ -1931,7 +1930,24 @@
         e.preventDefault();
         toggleListening();
       }
+      if (document.activeElement !== chatInput) {
+        if (e.key === '[') setGlassOpacity(parseInt(opacitySlider?.value || 70, 10) - 10);
+        else if (e.key === ']') setGlassOpacity(parseInt(opacitySlider?.value || 70, 10) + 10);
+      }
     });
+
+    // =========================================================================
+    // 9. INITIAL BOOTSTRAP (Load Sessions)
+    // =========================================================================
+    loadSessionsFromStorage();
+    const lastActiveId = localStorage.getItem(ACTIVE_SESSION_KEY);
+    if (lastActiveId && sessions.some(s => s.id === lastActiveId)) {
+      switchToSession(lastActiveId);
+    } else if (sessions.length > 0) {
+      switchToSession(sessions[0].id);
+    } else {
+      createNewSession();
+    }
   </script>
 </body>
 
