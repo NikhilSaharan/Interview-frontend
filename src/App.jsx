@@ -187,13 +187,27 @@ export default function App() {
           height: 780,
         });
 
-        pipWindow.document.documentElement.style.cssText = 'margin:0;padding:0;width:100vw;height:100vh;overflow:hidden;background:#080c14;';
-        pipWindow.document.body.style.cssText = 'margin:0;padding:0;width:100vw;height:100vh;overflow:hidden;background:#080c14;display:flex;flex-direction:column;';
+        pipWindow.document.documentElement.style.cssText = 'margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:transparent;';
+        pipWindow.document.body.style.cssText = 'margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:transparent;display:flex;flex-direction:column;';
 
         const iframe = pipWindow.document.createElement('iframe');
         iframe.src = '/popup.html';
-        iframe.style.cssText = 'width:100vw;height:100vh;flex:1;border:none;display:block;margin:0;padding:0;';
+        iframe.allow = 'microphone; display-capture; fullscreen';
+        iframe.setAttribute('allowtransparency', 'true');
+        iframe.style.cssText = 'width:100%;height:100%;flex:1;border:none;display:block;margin:0;padding:0;background:transparent;';
         pipWindow.document.body.appendChild(iframe);
+
+        const handlePipMessage = (event) => {
+          if (event?.data?.type === 'NIJEX_CLOSE_PIP') {
+            try { pipWindow.close(); } catch (_) { }
+          }
+        };
+        pipWindow.addEventListener('message', handlePipMessage);
+        window.addEventListener('message', handlePipMessage);
+        pipWindow.addEventListener('pagehide', () => {
+          pipWindow.removeEventListener('message', handlePipMessage);
+          window.removeEventListener('message', handlePipMessage);
+        });
 
         return;
       } catch (err) {
