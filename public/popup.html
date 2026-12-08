@@ -1305,6 +1305,7 @@
     }
 
     function renderMarkdown(el, markdownText) {
+      cancelScheduledRender();
       if (!el) return;
       el.innerHTML = marked.parse(cleanMathNotation(markdownText));
       el.querySelectorAll('pre').forEach(pre => {
@@ -1324,13 +1325,23 @@
       scrollToBottom();
     }
 
-    let renderPending = false;
+    let renderFrameId = null;
+    let pendingRenderPayload = null;
+    function cancelScheduledRender() {
+      if (renderFrameId !== null) {
+        cancelAnimationFrame(renderFrameId);
+        renderFrameId = null;
+      }
+      pendingRenderPayload = null;
+    }
     function scheduleMarkdownRender(el, text) {
-      if (!renderPending) {
-        renderPending = true;
-        requestAnimationFrame(() => {
-          renderMarkdown(el, text);
-          renderPending = false;
+      pendingRenderPayload = { el, text };
+      if (renderFrameId === null) {
+        renderFrameId = requestAnimationFrame(() => {
+          const payload = pendingRenderPayload;
+          renderFrameId = null;
+          pendingRenderPayload = null;
+          if (payload) renderMarkdown(payload.el, payload.text);
         });
       }
     }
@@ -1718,6 +1729,88 @@
     // =========================================================================
     // 6. ACTION HANDLERS (Snap & Solve, Send Message, Upload Document)
     // =========================================================================
+    function extractApiError(errText, status) {
+      if (!errText) return `HTTP ${status}`;
+      try {
+        const parsed = JSON.parse(errText);
+        return parsed.message || parsed.error || errText;
+      } catch (_) {
+        return errText;
+      }
+    }
+
+    async function consumeSseResponse(res, bubble) {
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '');
+        throw new Error(extractApiError(errText, res.status));
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      let rawContent = '';
+      let currentEvent = 'message';
+
+      const handleLine = (line) => {
+        const trimmed = line.trim();
+        if (!trimmed) {
+          currentEvent = 'message';
+          return;
+        }
+        if (trimmed.startsWith('event:')) {
+          currentEvent = trimmed.slice(6).trim() || 'message';
+          return;
+        }
+        if (!trimmed.startsWith('data:')) return;
+
+        const rawData = trimmed.slice(5).trim();
+        const evt = currentEvent;
+        currentEvent = 'message';
+        if (!rawData) return;
+
+        let data;
+        try {
+          data = JSON.parse(rawData);
+        } catch (_) {
+          if (evt === 'error') throw new Error(rawData);
+          rawContent += rawData;
+          scheduleMarkdownRender(bubble, rawContent);
+          return;
+        }
+
+        if (evt === 'init') {
+          if (data.sessionId && !sessionId) {
+            sessionId = data.sessionId;
+            if (currentSession) currentSession.id = sessionId;
+          }
+        } else if (evt === 'error' || data.error) {
+          throw new Error(data.message || data.error || 'Unknown streaming error');
+        } else if (evt !== 'done' && data.chunk) {
+          rawContent += data.chunk;
+          scheduleMarkdownRender(bubble, rawContent);
+        }
+      };
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() || '';
+        for (const line of lines) handleLine(line);
+      }
+
+      if (buffer.trim()) handleLine(buffer);
+
+      if (!rawContent.trim()) {
+        throw new Error('Gemini API returned an empty response.');
+      }
+
+      renderMarkdown(bubble, rawContent);
+      return rawContent;
+    }
+
     async function handleSnapAndSolve() {
       if (isAnalyzing) return;
       isAnalyzing = true;
@@ -1733,7 +1826,6 @@
         pushUserMessageToSession('📸 Snap & Solve Screen');
 
         bubble = createAssistantBubble();
-        let rawContent = '';
 
         const res = await fetch(`${API}/analyze-stream`, {
           method: 'POST',
@@ -1745,49 +1837,14 @@
           })
         });
 
-        if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
-
-        const reader = res.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = '';
-
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split('\n');
-          buffer = lines.pop() || '';
-
-          for (const line of lines) {
-            const trimmed = line.trim();
-            if (trimmed.startsWith('data: ')) {
-              const rawData = trimmed.slice(6);
-              try {
-                const data = JSON.parse(rawData);
-                if (data.sessionId && !sessionId) {
-                  sessionId = data.sessionId;
-                  if (currentSession) currentSession.id = sessionId;
-                }
-                if (data.chunk) {
-                  rawContent += data.chunk;
-                  scheduleMarkdownRender(bubble, rawContent);
-                }
-              } catch (e) {
-                rawContent += rawData;
-                scheduleMarkdownRender(bubble, rawContent);
-              }
-            }
-          }
-        }
-
-        renderMarkdown(bubble, rawContent);
+        const rawContent = await consumeSseResponse(res, bubble);
         pushAssistantMessageToSession(rawContent);
         setStatus('Ready for follow-ups', true);
       } catch (err) {
+        cancelScheduledRender();
         console.error(err);
         showError(err.message);
-        if (bubble) bubble.innerHTML = `<span style="color:#ef4444">&#9888; ${err.message}</span>`;
+        if (bubble) bubble.innerHTML = `<span style="color:#ef4444">&#9888; ${escapeHtml(err.message)}</span>`;
         setStatus('Ready to capture');
       } finally {
         isAnalyzing = false;
@@ -1809,7 +1866,6 @@
       setStatus('Thinking...', true);
 
       const bubble = createAssistantBubble();
-      let rawContent = '';
 
       try {
         const res = await fetch(`${API}/followup-stream`, {
@@ -1822,47 +1878,14 @@
           })
         });
 
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-        const reader = res.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = '';
-
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split('\n');
-          buffer = lines.pop() || '';
-
-          for (const line of lines) {
-            const trimmed = line.trim();
-            if (trimmed.startsWith('data: ')) {
-              const rawData = trimmed.slice(6);
-              try {
-                const data = JSON.parse(rawData);
-                if (data.sessionId && !sessionId) {
-                  sessionId = data.sessionId;
-                  if (currentSession) currentSession.id = sessionId;
-                }
-                if (data.chunk) {
-                  rawContent += data.chunk;
-                  scheduleMarkdownRender(bubble, rawContent);
-                }
-              } catch (e) {
-                rawContent += rawData;
-                scheduleMarkdownRender(bubble, rawContent);
-              }
-            }
-          }
-        }
-        renderMarkdown(bubble, rawContent);
+        const rawContent = await consumeSseResponse(res, bubble);
         pushAssistantMessageToSession(rawContent);
         setStatus('Ready', true);
       } catch (err) {
+        cancelScheduledRender();
+        console.error(err);
         showError('Chat error: ' + err.message);
-        if (bubble) bubble.innerHTML = `<span style="color:#ef4444">&#9888; ${err.message}</span>`;
+        if (bubble) bubble.innerHTML = `<span style="color:#ef4444">&#9888; ${escapeHtml(err.message)}</span>`;
         setStatus('Ready');
       } finally {
         isAnalyzing = false;
@@ -1888,7 +1911,6 @@
       setStatus('Indexing document with AI...', true);
 
       const bubble = createAssistantBubble();
-      let rawContent = '';
 
       const processPayload = async (textContent, fileBase64) => {
         try {
@@ -1906,43 +1928,7 @@
             })
           });
 
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-          const reader = res.body.getReader();
-          const decoder = new TextDecoder();
-          let buffer = '';
-
-          while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-
-            buffer += decoder.decode(value, { stream: true });
-            const lines = buffer.split('\n');
-            buffer = lines.pop() || '';
-
-            for (const line of lines) {
-              const trimmed = line.trim();
-              if (trimmed.startsWith('data: ')) {
-                const rawData = trimmed.slice(6);
-                try {
-                  const data = JSON.parse(rawData);
-                  if (data.sessionId && !sessionId) {
-                    sessionId = data.sessionId;
-                    if (currentSession) currentSession.id = sessionId;
-                  }
-                  if (data.chunk) {
-                    rawContent += data.chunk;
-                    scheduleMarkdownRender(bubble, rawContent);
-                  }
-                } catch (err) {
-                  rawContent += rawData;
-                  scheduleMarkdownRender(bubble, rawContent);
-                }
-              }
-            }
-          }
-
-          renderMarkdown(bubble, rawContent);
+          const rawContent = await consumeSseResponse(res, bubble);
           activeDocument = { fileName, docType };
           if (docBadge) docBadge.style.display = 'inline-flex';
           if (docBadgeName) docBadgeName.textContent = fileName;
@@ -1957,8 +1943,10 @@
           }
           setStatus('Document locked into session context', true);
         } catch (err) {
+          cancelScheduledRender();
+          console.error(err);
           showError('Upload error: ' + err.message);
-          if (bubble) bubble.innerHTML = `<span style="color:#ef4444">&#9888; ${err.message}</span>`;
+          if (bubble) bubble.innerHTML = `<span style="color:#ef4444">&#9888; ${escapeHtml(err.message)}</span>`;
           setStatus('Ready');
         } finally {
           isAnalyzing = false;

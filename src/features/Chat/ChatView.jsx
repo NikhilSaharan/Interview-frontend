@@ -162,7 +162,9 @@ export default function ChatView({
           <div className={`rounded-2xl p-5 shadow-lg max-w-3xl transition-all ${
             msg.role === 'user'
               ? 'bg-indigo-600 text-white rounded-br-sm'
-              : 'bg-slate-900/90 border border-slate-800 text-slate-200 rounded-bl-sm flex-1'
+              : msg.isError
+                ? 'bg-rose-950/60 border border-rose-500/50 text-rose-200 rounded-bl-sm flex-1'
+                : 'bg-slate-900/90 border border-slate-800 text-slate-200 rounded-bl-sm flex-1'
           }`}>
             
             {/* User Document Attachment Badge */}
@@ -194,6 +196,10 @@ export default function ChatView({
             {msg.role === 'user' ? (
               <p className="text-sm leading-relaxed whitespace-pre-wrap">
                 {msg.text}
+              </p>
+            ) : msg.isError ? (
+              <p className="text-xs font-mono leading-relaxed text-rose-200 whitespace-pre-wrap break-words">
+                &#9888; {msg.text}
               </p>
             ) : (
               <div className="markdown-body">

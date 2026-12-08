@@ -19,6 +19,7 @@ import {
   IsStreamConnected as isStreamConnected,
   isNativeHostAvailable
 } from './services/screen.service';
+import handleError from './utilities/handle-error';
 import confetti from 'canvas-confetti';
 
 /**
@@ -287,6 +288,22 @@ export default function App() {
     }
   };
 
+  const onStreamError = (err) => {
+    const resolved = handleError({ err, onAlert: setErrorMessage });
+    activeStreamerRef.current?.abort();
+    setStreamingContent('');
+    setIsStreaming(false);
+    setMessages((prev) => [
+      ...prev,
+      {
+        role: 'model',
+        isError: true,
+        text: resolved,
+        timestamp: new Date().toISOString()
+      }
+    ]);
+  };
+
   /**
    * Snap Active Screen & Solve directly into Chat thread
    */
@@ -317,6 +334,11 @@ export default function App() {
         (displayed) => setStreamingContent(displayed),
         (finalText) => {
           setIsStreaming(false);
+          setStreamingContent('');
+          if (!finalText?.trim()) {
+            onStreamError('Gemini API returned an empty response.');
+            return;
+          }
           setMessages((prev) => [
             ...prev,
             {
@@ -325,7 +347,6 @@ export default function App() {
               timestamp: new Date().toISOString()
             }
           ]);
-          setStreamingContent('');
           loadHealthAndSessions();
           try {
             confetti({ particleCount: 30, spread: 50, origin: { y: 0.7 } });
@@ -343,11 +364,7 @@ export default function App() {
           }
         },
         onChunk: (chunk) => activeStreamerRef.current?.append(chunk),
-        onError: (err) => {
-          activeStreamerRef.current?.abort();
-          setErrorMessage(err);
-          setIsStreaming(false);
-        },
+        onError: onStreamError,
         onDone: () => {
           activeStreamerRef.current?.complete();
         },
@@ -355,9 +372,7 @@ export default function App() {
       });
 
     } catch (err) {
-      console.error('Screen capture failed:', err);
-      setErrorMessage(`Screen Capture: ${err.message || 'Permission denied or frame capture failed'}`);
-      setIsStreaming(false);
+      onStreamError(`Screen Capture: ${err.message || 'Permission denied or frame capture failed'}`);
     }
   };
 
@@ -386,6 +401,11 @@ export default function App() {
       (displayed) => setStreamingContent(displayed),
       (finalText) => {
         setIsStreaming(false);
+        setStreamingContent('');
+        if (!finalText?.trim()) {
+          onStreamError('Gemini API returned an empty response.');
+          return;
+        }
         setMessages((prev) => [
           ...prev,
           {
@@ -394,7 +414,6 @@ export default function App() {
             timestamp: new Date().toISOString()
           }
         ]);
-        setStreamingContent('');
         loadHealthAndSessions();
       }
     );
@@ -410,11 +429,7 @@ export default function App() {
           if (meta.sessionId) setCurrentSessionId(meta.sessionId);
         },
         onChunk: (chunk) => activeStreamerRef.current?.append(chunk),
-        onError: (err) => {
-          activeStreamerRef.current?.abort();
-          setErrorMessage(err);
-          setIsStreaming(false);
-        },
+        onError: onStreamError,
         onDone: () => {
           activeStreamerRef.current?.complete();
         },
@@ -434,11 +449,7 @@ export default function App() {
         }
       },
       onChunk: (chunk) => activeStreamerRef.current?.append(chunk),
-      onError: (err) => {
-        activeStreamerRef.current?.abort();
-        setErrorMessage(err);
-        setIsStreaming(false);
-      },
+      onError: onStreamError,
       onDone: () => {
         activeStreamerRef.current?.complete();
       },
@@ -485,6 +496,11 @@ export default function App() {
         (displayed) => setStreamingContent(displayed),
         (finalText) => {
           setIsStreaming(false);
+          setStreamingContent('');
+          if (!finalText?.trim()) {
+            onStreamError('Gemini API returned an empty response.');
+            return;
+          }
           setMessages((prev) => [
             ...prev,
             {
@@ -493,7 +509,6 @@ export default function App() {
               timestamp: new Date().toISOString()
             }
           ]);
-          setStreamingContent('');
           loadHealthAndSessions();
           try {
             confetti({ particleCount: 30, spread: 50, origin: { y: 0.7 } });
@@ -521,20 +536,14 @@ export default function App() {
           }
         },
         onChunk: (chunk) => activeStreamerRef.current?.append(chunk),
-        onError: (err) => {
-          activeStreamerRef.current?.abort();
-          setErrorMessage(err);
-          setIsStreaming(false);
-        },
+        onError: onStreamError,
         onDone: () => {
           activeStreamerRef.current?.complete();
         },
         signal: abortControllerRef.current.signal
       });
     } catch (err) {
-      console.error('Document upload failed:', err);
-      setErrorMessage(`Document Upload: ${err.message || 'Processing failed'}`);
-      setIsStreaming(false);
+      onStreamError(`Document Upload: ${err.message || 'Processing failed'}`);
     }
   };
 
