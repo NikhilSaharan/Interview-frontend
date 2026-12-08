@@ -741,12 +741,12 @@
       position: fixed;
       right: 2px;
       bottom: 2px;
-      width: 14px;
-      height: 14px;
+      width: 18px;
+      height: 18px;
       z-index: 200;
       cursor: nwse-resize !important;
-      opacity: 0.65;
-      background: linear-gradient(135deg, transparent 50%, rgba(148, 163, 184, 0.75) 50%, rgba(148, 163, 184, 0.75) 60%, transparent 60%, transparent 75%, rgba(148, 163, 184, 0.75) 75%, rgba(148, 163, 184, 0.75) 85%, transparent 85%);
+      opacity: 0.85;
+      background: linear-gradient(135deg, transparent 45%, rgba(148, 163, 184, 0.8) 45%, rgba(148, 163, 184, 0.8) 55%, transparent 55%, transparent 70%, rgba(148, 163, 184, 0.8) 70%, rgba(148, 163, 184, 0.8) 80%, transparent 80%);
       transition: opacity 0.15s ease;
     }
 
@@ -794,7 +794,7 @@
   <div id="app-container">
     <div class="header">
       <div class="brand">
-        <img src="/logo.png" alt="NJ"
+        <img src="/logo.png" onerror="this.src='https://interview-frontend-swart.vercel.app/logo.png';this.onerror=null;" alt="NJ"
           style="height:22px;width:auto;vertical-align:middle;margin-right:6px;filter:drop-shadow(0 2px 6px rgba(6,182,212,0.4));">
         <span
           style="font-weight:800;font-size:15px;background:linear-gradient(to right,#22d3ee,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:-0.3px;">NJ</span>
@@ -893,17 +893,21 @@
 
       <!-- Transparency / See-Through Bar (0% to 100% Transparent + Presets) -->
       <div class="glass-bar" role="group" aria-label="Background Transparency"
-        title="Adjust Background Transparency ([ / ] hotkeys). 100% = fully clear background">
+        title="Adjust Background Transparency ([ / ] hotkeys). Works as true see-through inside RuntimeBroker.exe">
         <div class="glass-slider-wrap">
           <span class="target-lang-label">Transp</span>
           <input id="opacitySlider" class="opacity-slider" type="range" min="0" max="100" step="1" value="25" />
           <span id="opacityVal" class="opacity-val">25%</span>
         </div>
         <div id="transpPresets" class="transp-presets">
+          <button type="button" class="transp-pill" data-transp="0">0%</button>
           <button type="button" class="transp-pill" data-transp="25">25%</button>
           <button type="button" class="transp-pill" data-transp="50">50%</button>
           <button type="button" class="transp-pill" data-transp="75">75%</button>
           <button type="button" class="transp-pill" data-transp="100">100%</button>
+        </div>
+        <div id="transpHint" style="display:none;width:100%;font-size:9.5px;color:#fbbf24;opacity:0.9;">
+          Browser PiP cannot see through desktop apps — use RuntimeBroker.exe for OS see-through
         </div>
       </div>
 
@@ -923,7 +927,7 @@
     <div id="chatBody" class="chat-body">
       <div class="welcome"
         style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;min-height:280px;text-align:center;">
-        <img src="/logo.png" alt="NJ"
+        <img src="/logo.png" onerror="this.src='https://interview-frontend-swart.vercel.app/logo.png';this.onerror=null;" alt="NJ"
           style="width:76px;height:auto;margin-bottom:14px;filter:drop-shadow(0 6px 20px rgba(6,182,212,0.5));">
         <h2
           style="font-size:22px;font-weight:800;background:linear-gradient(to right,#22d3ee,#2dd4bf,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:4px;letter-spacing:-0.5px;">
@@ -965,9 +969,25 @@
     // =========================================================================
     // 1. API CONFIGURATION & STATE
     // =========================================================================
-    const API = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.protocol === 'file:' || !window.location.hostname)
+    const isLocalDevHost = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+    const isFileProtocol = (window.location.protocol === 'file:' || !window.location.hostname);
+    let API = isLocalDevHost
       ? 'http://localhost:5059/nijex/chat'
       : 'https://interview-backend-lr88.onrender.com/nijex/chat';
+
+    if (isFileProtocol) {
+      // Auto-upgrade to local backend if running locally during development; otherwise keep Render production API
+      try {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 350);
+        fetch('http://localhost:5059/nijex/chat/health', { signal: ctrl.signal })
+          .then((r) => {
+            clearTimeout(tid);
+            if (r.ok) API = 'http://localhost:5059/nijex/chat';
+          })
+          .catch(() => clearTimeout(tid));
+      } catch (_) { }
+    }
 
     let sessionId = null;
     let activeDocument = null;
@@ -991,6 +1011,7 @@
     const opacitySlider = document.getElementById('opacitySlider');
     const opacityVal = document.getElementById('opacityVal');
     const transpPills = document.querySelectorAll('#transpPresets .transp-pill');
+    const transpHint = document.getElementById('transpHint');
     const expandBtn = document.getElementById('expandBtn');
     const expandBtnText = document.getElementById('expandBtnText');
     const resizeGrip = document.getElementById('resizeGrip');
@@ -1016,22 +1037,35 @@
       try {
         const parsed = parseInt(val, 10);
         const transp = Math.max(0, Math.min(100, Number.isNaN(parsed) ? 25 : parsed));
-        const bgAlpha = (100 - transp) / 100;
-        const isFullClear = transp >= 98;
-        const panelAlpha = isFullClear ? 0 : Math.max(0.06, bgAlpha * 0.92);
-        const cardAlpha = isFullClear ? 0.14 : Math.max(0.18, bgAlpha * 0.85);
-        const ctrlAlpha = isFullClear ? 0.12 : Math.max(0.22, bgAlpha * 0.85);
-        const borderAlpha = isFullClear ? 0.24 : 0.10;
-        const glassBlur = transp >= 95 ? '0px' : Math.round(bgAlpha * 16) + 'px';
-
+        const nativeDesktop = isNativeHost();
+        const winOpacity = Math.max(0.15, (100 - transp) / 100);
         const rootStyle = document.documentElement.style;
-        rootStyle.setProperty('--bg-alpha', bgAlpha.toFixed(2));
-        rootStyle.setProperty('--panel-alpha', panelAlpha.toFixed(2));
-        rootStyle.setProperty('--card-alpha', cardAlpha.toFixed(2));
-        rootStyle.setProperty('--ctrl-alpha', ctrlAlpha.toFixed(2));
-        rootStyle.setProperty('--border-alpha', borderAlpha.toFixed(2));
-        rootStyle.setProperty('--glass-blur', glassBlur);
-        rootStyle.setProperty('--text-shadow', transp >= 70 ? '0 1px 4px rgba(0, 0, 0, 0.9)' : 'none');
+
+        if (nativeDesktop) {
+          // Inside RuntimeBroker.exe: WinForms Form.Opacity handles true OS-level see-through.
+          // Keep WebView card/text contrast rich & dark so UI never fades into grey/white wash.
+          rootStyle.setProperty('--bg-alpha', '0.94');
+          rootStyle.setProperty('--panel-alpha', '0.92');
+          rootStyle.setProperty('--card-alpha', '0.88');
+          rootStyle.setProperty('--ctrl-alpha', '0.84');
+          rootStyle.setProperty('--border-alpha', '0.16');
+          rootStyle.setProperty('--glass-blur', '0px');
+          rootStyle.setProperty('--text-shadow', '0 1px 2px rgba(0, 0, 0, 0.75)');
+          if (transpHint) transpHint.style.display = 'none';
+        } else {
+          // Chrome Document PiP / browser popup uses an opaque white backing surface that blocks OS transparency.
+          // Keep dark slate base solid so controls/text never turn unreadable white, and show guidance if > 0%.
+          document.body.style.setProperty('background', '#080c14', 'important');
+          const tintShift = transp / 100;
+          rootStyle.setProperty('--bg-alpha', (0.98 - tintShift * 0.16).toFixed(2));
+          rootStyle.setProperty('--panel-alpha', (0.95 - tintShift * 0.25).toFixed(2));
+          rootStyle.setProperty('--card-alpha', (0.88 - tintShift * 0.22).toFixed(2));
+          rootStyle.setProperty('--ctrl-alpha', (0.85 - tintShift * 0.20).toFixed(2));
+          rootStyle.setProperty('--border-alpha', (0.14 + tintShift * 0.10).toFixed(2));
+          rootStyle.setProperty('--glass-blur', '10px');
+          rootStyle.setProperty('--text-shadow', 'none');
+          if (transpHint) transpHint.style.display = transp > 0 ? 'block' : 'none';
+        }
 
         if (opacitySlider) opacitySlider.value = transp;
         if (opacityVal) opacityVal.textContent = transp + '%';
@@ -1043,13 +1077,13 @@
 
         try { localStorage.setItem(TRANSP_STORAGE_KEY, String(transp)); } catch (e) { }
 
-        if (isNativeHost()) {
+        if (nativeDesktop) {
           try {
             const wv = window.chrome?.webview || window.parent?.chrome?.webview;
             wv?.postMessage(JSON.stringify({
               type: 'SET_WINDOW_OPACITY',
               transparency: transp,
-              opacity: Math.max(0.15, bgAlpha)
+              opacity: winOpacity
             }));
           } catch (e) { }
         }
@@ -1153,6 +1187,14 @@
         e.preventDefault();
         e.stopPropagation();
 
+        if (isNativeHost()) {
+          try {
+            const wv = window.chrome?.webview || window.parent?.chrome?.webview;
+            wv?.postMessage(JSON.stringify({ type: 'START_WINDOW_RESIZE', hitTest: 17 }));
+            return;
+          } catch (_) { }
+        }
+
         const startX = e.screenX;
         const startY = e.screenY;
         const startW = window.outerWidth || window.innerWidth;
@@ -1163,15 +1205,7 @@
         const onMouseMove = (moveEvt) => {
           const nextW = Math.max(340, Math.min(maxW, startW + (moveEvt.screenX - startX)));
           const nextH = Math.max(400, Math.min(maxH, startH + (moveEvt.screenY - startY)));
-
-          if (isNativeHost()) {
-            try {
-              const wv = window.chrome?.webview || window.parent?.chrome?.webview;
-              wv?.postMessage(JSON.stringify({ type: 'RESIZE_APP_WINDOW', width: Math.round(nextW), height: Math.round(nextH) }));
-            } catch (_) { }
-          } else {
-            try { window.resizeTo(Math.round(nextW), Math.round(nextH)); } catch (_) { }
-          }
+          try { window.resizeTo(Math.round(nextW), Math.round(nextH)); } catch (_) { }
         };
 
         const onMouseUp = () => {
@@ -1183,6 +1217,21 @@
         window.addEventListener('mouseup', onMouseUp);
       });
     }
+
+    try {
+      const wv = window.chrome?.webview || window.parent?.chrome?.webview;
+      if (wv && typeof wv.addEventListener === 'function') {
+        wv.addEventListener('message', (e) => {
+          try {
+            const data = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+            if (data && data.type === 'WINDOW_MAXIMIZED_STATE') {
+              isMaximizedPopup = !!data.maximized;
+              if (expandBtnText) expandBtnText.textContent = isMaximizedPopup ? 'Restore' : 'Full';
+            }
+          } catch (_) { }
+        });
+      }
+    } catch (_) { }
 
     try {
       marked.setOptions({
@@ -1439,7 +1488,7 @@
       if (!currentSession || !currentSession.messages || currentSession.messages.length === 0) {
         chatBody.innerHTML = `
           <div class="welcome" style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;min-height:280px;text-align:center;">
-            <img src="/logo.png" alt="NJ" style="width:76px;height:auto;margin-bottom:14px;filter:drop-shadow(0 6px 20px rgba(6,182,212,0.5));">
+            <img src="/logo.png" onerror="this.src='https://interview-frontend-swart.vercel.app/logo.png';this.onerror=null;" alt="NJ" style="width:76px;height:auto;margin-bottom:14px;filter:drop-shadow(0 6px 20px rgba(6,182,212,0.5));">
             <h2 style="font-size:22px;font-weight:800;background:linear-gradient(to right,#22d3ee,#2dd4bf,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:4px;letter-spacing:-0.5px;">Welcome to NJ.</h2>
             <p style="font-size:13px;font-weight:600;letter-spacing:0.3px;background:linear-gradient(to right,#a5f3fc,#6ee7b7);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Research. Reason. Build.</p>
           </div>
